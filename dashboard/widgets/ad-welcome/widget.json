@@ -13,7 +13,8 @@
   "ad_onboarding",
   "ad_models",
   "ad_agents",
-  "ad_picks"
+  "ad_picks",
+  "ad_chat"
  ],
  "entry": "widget.js",
  "description": "The setup guide on first sign-in: your admin account, a model, an agent and the guardrails, then Home. Settings, Users and sign-in opens it again.",

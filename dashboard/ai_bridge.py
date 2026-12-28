@@ -32,6 +32,7 @@ pass
 
 
 import argparse
+import contextlib
 import datetime
 import fcntl
 import hashlib
@@ -54,6 +55,21 @@ import urllib.request
 VERSION = "1.1.4"
 BASE = os.path.join(os.path.abspath(os.path.expanduser(os.environ.get("CONUCO_HOME") or "~/.conuco")), "bridge")
 INBOX = os.path.join(BASE, "inbox")
+
+
+def _tester():
+    pass
+    for name in ("EDITION", "EDITION.txt"):
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
+                return f.read().strip() == "tester"
+        except OSError:
+            continue
+    return False
+
+
+if _tester():
+    INBOX = os.path.join(BASE, "inbox")
 OLLAMA = "http://127.0.0.1:11434"
 
 
@@ -207,7 +223,12 @@ NEUTRAL = False
 SEND_MAX_CHARS = 12000
 LOG_MAX_CHARS = 200000
 SEND_VIA = ("link", "copy")
-LEAKSHAPE_RE = re.compile(r"(ghp_|github_pat_|sk-[A-Za-z0-9]{20}|ntn_[A-Za-z0-9]{20}|tskey-|-----BEGIN)")
+LEAKSHAPE_RE = re.compile(
+    r"(gh[pousr]_|github_pat_|sk-[A-Za-z0-9]{20}|(?<![A-Za-z0-9])sk-(?:ant|proj|svcacct|admin)-|ntn_[A-Za-z0-9]{20}|tskey-|-----BEGIN|"
+    r"\bgl(?:pat|ptt|dt|rt|cbt|ft|oas|soat|agent|imt|ffct)-[A-Za-z0-9_-]{8}|\bnpm_[A-Za-z0-9]{20}|\bhf_[A-Za-z0-9]{20}|"
+    r"\b[rs]k_(?:live|test)_[A-Za-z0-9]{8}|\bpypi-Ag[A-Za-z0-9_-]{8}|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10}|"
+    r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\bxox[abeoprs]-|\bAIza[0-9A-Za-z_-]{35})"
+)
 UPSCALE_ID_RE = re.compile(r"^u-[a-z]{2,8}-\d{14}-[0-9a-f]{6}$")
 
 
@@ -366,7 +387,7 @@ def validate_config(cfg):
     if not all(t in TASK_TYPES for t in sh.get("task_types") or []):
         raise BridgeError("task types must be from: " + ", ".join(TASK_TYPES))
     mpr = sh.get("max_per_run", 40)
-    if not isinstance(mpr, int) or not 1 <= mpr <= 500:
+    if not isinstance(mpr, int) or isinstance(mpr, bool) or not 1 <= mpr <= 500:
         raise BridgeError("max_per_run is 1 to 500")
     up = cfg.get("upscale") or {}
     if NEUTRAL and up.get("send_to"):
@@ -566,14 +587,18 @@ class Ollama:
     def __init__(self, url=QUEUE):
         self.url = _queue_url(url)
 
-    def chat(self, model, prompt, num_predict=8, temperature=0, timeout=180, job="dashboard", skip_lookup=False):
+    def chat(
+        self, model, prompt, num_predict=8, temperature=0, timeout=180, job="dashboard", skip_lookup=False, before=()
+    ):
         pass
+
+
         body = json.dumps(
             {
                 "model": model,
                 "stream": False,
                 "think": False,
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": list(before) + [{"role": "user", "content": prompt}],
                 "options": {"temperature": temperature, "num_predict": num_predict},
             }
         ).encode()
@@ -847,7 +872,21 @@ def ladder(base=BASE, cfg=None):
     return lad
 
 
+@contextlib.contextmanager
+def _ladder_lock(base):
+    pass
+    os.makedirs(base, exist_ok=True)
+    with open(os.path.join(base, ".ladder.lock"), "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def _auto_demote(base, doc):
+    with _ladder_lock(base):
+        _auto_demote_locked(base, doc)
+
+
+def _auto_demote_locked(base, doc):
     lad = ladder(base)
     changed = False
     for mid, s in doc["per_model"].items():
@@ -899,6 +938,11 @@ def promote(model_id, words, base=BASE, cfg=None):
     words = str(words or "").strip()
     if len(words) < 2:
         raise BridgeError("a promotion needs Owner's words")
+    with _ladder_lock(base):
+        return _promote_locked(model_id, words, base, cfg)
+
+
+def _promote_locked(model_id, words, base, cfg):
     el = eligibility(base, cfg)
     e = el.get(model_id)
     if not e:
@@ -1402,6 +1446,14 @@ def _self_test():
             "t20 a promotion moves one rung and keeps the words",
             p["level"] == 1 and ladder(base)["alpha"]["history"][-1]["words"] == "Promote Alpha",
         )
+        order = []
+        with _ladder_lock(base):
+            other = threading.Thread(target=lambda: (_auto_demote(base, {"per_model": {}}), order.append("other")))
+            other.start()
+            other.join(0.3)
+            order.append("first")
+        other.join(5)
+        check("t20b a second change to the ladder waits for the first", order == ["first", "other"])
         low = [({"owner_choice": "A", "options": [1, 2]}, "B")] * 30
         _auto_demote(base, {"revealed_at": _iso(after), "period": "2026-W48", "per_model": {"alpha": score(low)}})
         check("t21 a revealed prod period under the bar demotes automatically", ladder(base)["alpha"]["level"] == 0)
@@ -1587,7 +1639,6 @@ def _self_test():
     )
 
     import http.server
-    import threading
 
     seen = []
 

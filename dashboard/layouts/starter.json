@@ -59,6 +59,11 @@
     "title": "Welcome"
    },
    {
+    "widget": "ad-chat",
+    "w": 12,
+    "title": "Chat"
+   },
+   {
     "widget": "ad-home",
     "w": 12,
     "title": "Status"

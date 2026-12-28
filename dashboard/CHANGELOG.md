@@ -1,7 +1,20 @@
 # Conuco Dashboard changelog
 
 ## SUMMARY
-Version 1.72.1, dated 2026-12-25, is the current version. Version 1.39.1, dated 2026-11-20, was the first tester package.
+Version 1.84.0, dated 2026-12-28, is the current version. Version 1.39.1, dated 2026-11-20, was the first tester package.
+
+## 1.84.0 (2026-12-28)
+- **Your own notes in the chat, with Coa.** If you run Coa on this machine, the chat can put your notes that fit a message in front of it. Only notes marked open are used. You see which notes are in the text before you copy it, and one tap leaves a note out. Without Coa the chat works as before.
+
+## 1.83.0 (2026-12-28)
+Everything since 1.72.1.
+- **Chat, at the top of Home.** One saved chat across the AI apps you already use and any model you set up. For an app, the page prepares the text with the chat so far; you paste it there and bring the answer back. The next app or model goes on from there. You need no key and no local model.
+- "Ask the same of" gives your message to another AI without showing it the first answer. If you stay in the same chat in an app, tick the box and you copy only what is new.
+- The setup guide first asks which AIs you use.
+- With the local-model-only guardrail on, the chat offers only models on this machine.
+- Fixed: with a proxy set on your machine, the text for a model on this machine went through that proxy, also with the local-model-only guardrail on. Calls to this machine now never take a proxy.
+- Fixed: each start replaced the guardrails you had picked with Medium plus local models only. Yours stay now. Look at **Settings, Guardrails** once after this update: it may still show the replaced ones.
+- Chats are saved in `~/.conuco/chats`, readable by you alone. The log holds counts, never words.
 
 ## 1.72.1 (2026-12-25)
 Everything since 1.46.3.

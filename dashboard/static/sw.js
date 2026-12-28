@@ -5,7 +5,7 @@
 
 
 "use strict";
-var SHELL = "conuco-shell-1.72.1";
+var SHELL = "conuco-shell-1.84.0";
 var PRECACHE = ["/", "/static/tokens.css", "/static/app.css", "/static/design.css", "/static/app.js", "/static/logo-mark.svg",
   "/static/logo-trunk.svg", "/static/brain-tree-light.webp", "/static/favicon.svg", "/static/icon-192.png", "/static/apple-touch-icon.png",
   "/manifest.webmanifest"];

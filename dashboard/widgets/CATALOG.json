@@ -116,6 +116,26 @@
   ]
  },
  {
+  "id": "ad-chat",
+  "title": "Chat",
+  "version": "1.0.0",
+  "page": "home",
+  "tag": "internal",
+  "size": {
+   "w": 12,
+   "h": 8
+  },
+  "refresh_s": 300,
+  "data": [
+   "ad_chat"
+  ],
+  "entry": "widget.js",
+  "description": "One saved chat across the AI apps and models you use. A model answers here; for an app the page prepares the text to copy, and you paste its answer back.",
+  "pages": [
+   "home"
+  ]
+ },
+ {
   "id": "ad-connectors",
   "title": "Connectors",
   "version": "1.0.0",
@@ -491,7 +511,8 @@
    "ad_onboarding",
    "ad_models",
    "ad_agents",
-   "ad_picks"
+   "ad_picks",
+   "ad_chat"
   ],
   "entry": "widget.js",
   "description": "The setup guide on first sign-in: your admin account, a model, an agent and the guardrails, then Home. Settings, Users and sign-in opens it again.",
@@ -1138,7 +1159,7 @@
  {
   "id": "lessons-rules",
   "title": "The Growing Pains",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "page": "lessons",
   "tag": "external",
   "size": {
@@ -1177,7 +1198,7 @@
  {
   "id": "metrics-grafana",
   "title": "Metrics (Grafana)",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "page": "status",
   "tag": "external",
   "size": {
@@ -1392,7 +1413,7 @@
  {
   "id": "suggestion-box",
   "title": "The Seeds",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "page": "research",
   "tag": "external",
   "size": {

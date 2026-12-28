@@ -23,9 +23,9 @@
   }
   function none(el, what) { el.innerHTML = '<div class="w-muted">' + esc(what) + " is not available.</div>"; }
 
-  var FEEDS = ["ad_onboarding", "ad_models", "ad_agents", "ad_picks"];
-  var ORDER = ["account", "agent", "guardrails", "widgets", "model", "finish"];
-  var NAMES = {account: "Your account", model: "A model (optional)", agent: "Turn on an agent", guardrails: "Pick guardrails", widgets: "Pick your widgets", finish: "Done"};
+  var FEEDS = ["ad_onboarding", "ad_models", "ad_agents", "ad_picks", "ad_chat"];
+  var ORDER = ["account", "model", "agent", "guardrails", "widgets", "finish"];
+  var NAMES = {account: "Your account", model: "The AIs you use", agent: "Turn on an agent", guardrails: "Pick guardrails", widgets: "Pick your widgets", finish: "Done"};
   function siblings(el, show) {
     var sec = el.closest ? el.closest("section") : null, pg = sec && sec.parentNode; if (!pg) { return; }
     Array.prototype.forEach.call(pg.children, function (c) { if (c !== sec) { c.style.display = show ? "" : "none"; } });
@@ -46,15 +46,21 @@
         return '<button type="button" class="w-btn' + (k === cur ? " on" : "") + '" data-step="' + k + '">' + (s === "done" ? "&#10003; " : s === "skipped" ? "&#8631; " : (i + 1) + ". ") + esc(NAMES[k]) + "</button>"; }).join("") + "</div>";
       if (cur === "account") {
         h += '<div class="w-big">Welcome to Conuco</div><p>Your admin account is set up and you are signed in' + (el.__me ? " as <b>" + esc(el.__me) + "</b>" : "") + '. This dashboard runs on this machine only and keeps everything in ' + esc("~/.conuco") + '.</p>' +
-          '<p>This guide takes about two minutes: turn on an agent, pick your guardrails and your widgets. Connecting a model is optional; only some features use one. You can skip any step and come back from Settings.</p>' +
+          '<p>This guide takes about two minutes: say which AIs you use, turn on an agent, pick your guardrails and your widgets. You can skip any step and come back from Settings.</p>' +
           '<div class="w-row"><button class="w-btn go" data-next="1">Start</button></div>';
         if (!el.__me) { fetch("/api/auth/me", {cache: "no-store"}).then(function (r) { return r.json(); }).then(function (j) { if (j.ok) { el.__me = j.data.name; var b = one(el, "p b"); if (!b) { me.render(el, data, ctx); } } }, function () {}); }
       } else if (cur === "model") {
+        var ch = data.ad_chat || {}, have = arr(ch.apps);
+        h += '<div class="w-sub">AI apps you are signed in to</div><p class="w-note">This is all most people need. The chat on Home prepares each message for the app you pick; you paste it there and bring the answer back, and one saved chat goes on across all of them. No key, no local model.</p>' +
+          (ch.local_only ? '<p class="w-note">The local-model-only guardrail is on, so apps outside this machine are not offered. Turn it off under <a href="#guardrails">Settings, Guardrails</a> if you want to use them.</p>' :
+            '<div class="w-row">' + arr(ch.presets).map(function (p, i) { return '<button class="w-btn" data-app="' + i + '">Add ' + esc(p.label) + "</button>"; }).join("") + "</div>") +
+          (have.length ? '<div class="w-box w-ok">Added: ' + esc(have.map(function (a) { return a.label; }).join(", ")) + '</div><div class="w-row"><button class="w-btn go" data-next="1">Next</button></div>' : "") +
+          '<p class="w-note">Another app can be added in the chat itself.</p>';
         h += '<div class="w-sub">Connect a model (optional)</div><p class="w-note">Only some features use a model, such as the prompt upscaler and the console; agents and approvals work without one. A local Ollama is usually at http://127.0.0.1:11434. For a cloud model use an OpenAI-compatible URL and the <b>name</b> of the environment variable that holds its key (the key itself is never stored here).</p>';
         if (ms.length) { h += '<div class="w-box">' + ms.map(function (m) { return esc(m.id) + " (" + esc(m.kind) + ", " + esc(m.url) + ") " + (m.test ? '<span class="' + (m.test.ok ? "w-ok" : "w-err") + '">' + esc(m.test.note) + "</span>" : ""); }).join("<br>") + "</div>"; }
         h += '<div class="w-fields"><label class="w-fld"><span class="w-fl">Name</span><input data-f="id" value="' + (ms.length ? "" : "local") + '" placeholder="name" size="10"><small class="w-fh">What it is: your own label for this model, used everywhere else in the dashboard. Example: local, or work-cloud. Needed: always; letters, numbers and dashes.</small></label><label class="w-fld"><span class="w-fl">Type</span><select data-f="kind"><option value="ollama">Ollama</option><option value="openai">OpenAI-compatible</option></select><small class="w-fh">What it is: how the dashboard talks to the model. Pick Ollama for a model running on this computer through Ollama. Pick OpenAI-compatible for a cloud service (OpenAI, or Google Gemini through its OpenAI-compatible address) or another server that speaks the same language. Needed: always.</small></label>' +
           '<label class="w-fld"><span class="w-fl">Address</span><input data-f="url" value="http://127.0.0.1:11434" size="28"><small class="w-fh">What it is: the web address the model answers on. Example: http://127.0.0.1:11434 for Ollama on this computer, or https://api.openai.com for OpenAI. Needed: always.</small></label><label class="w-fld"><span class="w-fl">Model</span><input data-f="model" placeholder="model (optional)" size="16"><small class="w-fh">What it is: the exact model name on that server. Examples: gpt-oss:20b (OpenAI), gemma3:12b (Google) or llama3.1:8b (Meta) in Ollama; gpt-4o-mini on OpenAI. Needed: optional; blank uses the first model the server lists.</small></label><label class="w-fld"><span class="w-fl">Key variable</span><input data-f="keyref" placeholder="key variable (cloud only)" size="22"><small class="w-fh">What it is: the NAME of an environment variable that holds your API key, not the key. Example: OPENAI_API_KEY. Set that variable in the terminal before you start the dashboard. Needed: only for cloud models; leave blank for Ollama.</small></label></div>' +
-          '<div class="w-row"><button class="w-btn go" data-save="1">Save and test</button>' + (ms.length ? '<button class="w-btn go" data-next="1">Next</button>' : "") + '<button class="w-btn" data-skip="model">Skip for now</button></div>';
+          '<div class="w-row"><button class="w-btn go" data-save="1">Save and test</button>' + (ms.length && !have.length ? '<button class="w-btn go" data-next="1">Next</button>' : "") + '<button class="w-btn" data-skip="model">Skip for now</button></div>';
       } else if (cur === "agent") {
         var s = ob.sample, on = ag.filter(function (a) { return a.enabled; });
         h += '<div class="w-sub">Turn on an agent</div><p class="w-note">Agents are programs in ' + esc(ob.folder) + '. New agents start turned off. The package includes a sample, the Hello agent: it asks one question on the Approvals page and proposes one lesson, so you can see how everything fits.</p>';
@@ -82,6 +88,7 @@
       all(el, "[data-step]").forEach(function (b) { b.onclick = function () { go(b.getAttribute("data-step")); }; });
       all(el, "[data-next]").forEach(function (b) { b.onclick = next; });
       all(el, "[data-skip]").forEach(function (b) { b.onclick = function () { ctx.submit("ad-onboarding", {action: "skip", step: b.getAttribute("data-skip")}).then(next, next); }; });
+      all(el, "[data-app]").forEach(function (b) { b.onclick = function () { var p = data.ad_chat.presets[+b.getAttribute("data-app")]; b.disabled = true; send(el, me, ctx, FEEDS, "ad-app", {label: p.label, url: p.url}, p.label + " added."); }; });
       var sv = one(el, "[data-save]"); if (sv) { sv.onclick = function () { sv.disabled = true; var id = f("id") || "local";
         ctx.submit("ad-model", {id: id, kind: f("kind"), url: f("url"), model: f("model"), keyref: f("keyref"), default: true}).then(function (r) {
           if (!r.ok) { el.__dirty = false; el.__msg = ["w-err", r.error || "Not saved."]; return reload(el, me, ctx, FEEDS); }

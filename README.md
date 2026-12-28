@@ -50,7 +50,7 @@ The farm runs on Grok Bot, Claude, ChatGPT, Gemini, Perplexity and Cursor, with 
 - **Where it sits.** In the background, between the dashboard and every model. The dashboard is the front door and Coa has no page of its own. When a prompt goes out, Coa digs in the Brain and hands the model only what it needs.
 - **What it is not.** It is not the Brain and it is not a model. The Brain stays the record. Coa never writes to it, never rewrites a note, and never decides which note is current. It follows the Brain's own marks.
 
-Coa 0.1.0 is out in its own repository: [Conuco-Tech/conucos-coa](https://github.com/Conuco-Tech/conucos-coa). It is not bundled here, and the public dashboard does not connect to it yet. Coa is source-available under Apache 2.0 with the Commons Clause, subject to its restrictions on selling the software and related services.
+Coa 0.1.0 is out in its own repository: [Conuco-Tech/conucos-coa](https://github.com/Conuco-Tech/conucos-coa). It is not bundled here. If you run it on the same machine, the dashboard chat can add your open notes from it. Coa is source-available under Apache 2.0 with the Commons Clause, subject to its restrictions on selling the software and related services.
 
 ## What you will find here
 
@@ -65,7 +65,7 @@ Everything here has been sanitized and approved before release.
 
 ## Conuco Dashboard
 
-The [dashboard](dashboard/) is the one place where you see the work and approve what matters. It runs on your own Linux or macOS machine with Python 3.9 or newer, and you need nothing else to install. Version 1.72.1, Apache License 2.0. Release notes: [releases/1.72.1.md](releases/1.72.1.md).
+The [dashboard](dashboard/) is the one place where you see the work and approve what matters. It runs on your own Linux or macOS machine with Python 3.9 or newer, and you need nothing else to install. Version 1.84.0, Apache License 2.0. Release notes: [releases/1.84.0.md](releases/1.84.0.md).
 
 - **Start here:** [dashboard/README.md](dashboard/README.md) covers what you need, how to check the package, how to run it, and how to use agents, guardrails, backups, and updates.
 - **Build your own agents:** [the agent contract](dashboard/docs/AGENT-CONTRACT.md) and [the agent data contract](dashboard/docs/AGENT-DATA-CONTRACT.md).

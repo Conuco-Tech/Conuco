@@ -48,11 +48,12 @@ import tempfile
 import threading
 import time
 import types
+import unicodedata
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse, unquote
 
-VERSION = "1.72.1"
+VERSION = "1.84.0"
 RELEASE_NAME = "Conuco v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -233,6 +234,9 @@ LAN = {
     "hosts": [h.strip().lower() for h in (os.environ.get("CONUCO_DASHBOARD_LAN_HOSTS") or "").split(",") if h.strip()],
     "cert": os.environ.get("CONUCO_DASHBOARD_TLS_CERT") or "",
     "key": os.environ.get("CONUCO_DASHBOARD_TLS_KEY") or "",
+
+
+    "full": os.environ.get("CONUCO_DASHBOARD_LAN_FULL") == "1",
 }
 
 
@@ -430,6 +434,8 @@ GRAFANA_LOC_OK = re.compile(r"/(?!/)[A-Za-z0-9_.~/?=&%+,:@-]{0,400}")
 GRAFANA_MAX_QUERIES = 8
 GRAFANA_MAX_POINTS = 5000
 GRAFANA_MAX_RANGE_MS = 32 * 86400 * 1000
+VOICE_SLOTS = threading.BoundedSemaphore(2)
+VOICE_ARRIVE_S = 20
 GRAFANA_SLOTS = threading.BoundedSemaphore(12)
 GRAFANA_PER_CLIENT = 8
 GRAFANA_MAX_CONNS = 48
@@ -478,6 +484,9 @@ class GrafanaServer(ThreadingHTTPServer):
             return len(self._open) if who is None else sum(1 for v in self._open.values() if v == who)
 
 
+_GRAFANA_BAD = set()
+
+
 def grafana_exprs():
     pass
 
@@ -489,8 +498,15 @@ def grafana_exprs():
                     for t in pan.get("targets") or []:
                         if isinstance(t.get("expr"), str):
                             out.add(t["expr"])
-            except Exception:
-                pass
+            except Exception as error:
+                name = os.path.basename(path)
+                if (
+                    name not in _GRAFANA_BAD
+                ):
+                    _GRAFANA_BAD.add(name)
+                    sys.stderr.write(
+                        "%s Grafana dashboard file %s not read: %s\n" % (iso(), name, type(error).__name__)
+                    )
         return out
 
     return cached("grafana_exprs", 300, build)
@@ -823,7 +839,10 @@ def _cards_from_index():
                 hit = _CARD_ROWS[cid] = [card.get("last_edited_time") or "", row, day]
                 changed = True
             except Exception:
-                pass
+                if (
+                    hit and hit[0] != stamp
+                ):
+                    hit = [hit[0], dict(hit[1], old_copy=hit[0]), hit[2]]
         if hit:
             out.append(hit[1])
     for cid in set(_CARD_ROWS) - seen:
@@ -2050,6 +2069,8 @@ def d_brief():
         "failed_jobs": failed,
         "failed_from": "status files" if shared else "this machine" if jobs else None,
         "failed_unreported": unreported,
+        "paused_jobs": ["com.conuco." + label for label in shared[3]] if shared else [],
+        "paused_failed": ["com.conuco." + label for label in shared[4]] if shared else [],
         "below_bar_jobs": below,
         "jobs_total": len(jobs),
         "jobs_held": sum(1 for j in jobs if j.get("held")),
@@ -2206,7 +2227,13 @@ def d_cards():
     if adopter_cards():
         return _need_adopter().work_cards()
     cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)
-    return {"cards": [c["props"] for c in load_cards() if (parse_ts(c["updated"]) or cutoff) >= cutoff]}
+    return {
+        "cards": [
+            dict(c["props"], old_copy=c["old_copy"]) if c.get("old_copy") else c["props"]
+            for c in load_cards()
+            if (parse_ts(c["updated"]) or cutoff) >= cutoff
+        ]
+    }
 
 
 def d_roster():
@@ -5144,6 +5171,8 @@ def hw_load():
             else:
                 seen.add(dev["id"])
                 devices.append(dev)
+        if len(items) > 100:
+            errors.append("the registry holds %d devices; only the first 100 are shown" % len(items))
         return {"devices": devices, "errors": errors}
 
     return cached("hw_registry", 10, build)
@@ -6005,12 +6034,30 @@ def score_idle(hb_doc):
     return round(total / 60.0, 1), parts
 
 
-def score_failed(job_docs, merge_doc):
+JOB_CLEAN = (None, "OK", "PAUSED")
+
+
+def job_file_state(doc, now=None):
     pass
+
+
+    if doc.get("state") != "PAUSED":
+        return doc.get("state")
+    paused, before = doc.get("paused"), doc.get("before")
+    until = parse_ts(paused.get("until")) if isinstance(paused, dict) else None
+    if until is not None and until.tzinfo is not None and until > (now or _now_utc()):
+        return "PAUSED"
+    state = before.get("state") if isinstance(before, dict) else None
+    return "UNKNOWN" if state in (None, "PAUSED") else state
+
+
+def score_failed(job_docs, merge_doc, now=None):
+    pass
+
 
     bad = []
     for doc in job_docs:
-        if isinstance(doc, dict) and doc.get("state") not in (None, "OK"):
+        if isinstance(doc, dict) and job_file_state(doc, now) not in JOB_CLEAN:
             bad.append(str(doc.get("label", "?")).replace("com.conuco.", ""))
     if isinstance(merge_doc, dict) and merge_doc.get("state") not in (None, "OK"):
         bad.append("brain-merge")
@@ -6019,14 +6066,22 @@ def score_failed(job_docs, merge_doc):
 
 def _failed_shared():
     pass
-    folder, docs = nas("status", "jobs"), []
+
+
+    folder, docs, now = nas("status", "jobs"), [], _now_utc()
     if os.path.isdir(folder):
         for name in sorted(os.listdir(folder)):
             if name.endswith(".json") and name.startswith("com.conuco."):
                 docs.append(read_json(os.path.join(folder, name)))
     merge = nas("status", "brain-merge.json")
-    n, labels = score_failed(docs, read_json(merge) if os.path.isfile(merge) else None)
-    return n, labels, sorted({str(d.get("label", "?")).replace("com.conuco.", "") for d in docs if isinstance(d, dict)})
+    n, labels = score_failed(docs, read_json(merge) if os.path.isfile(merge) else None, now)
+    docs = [d for d in docs if isinstance(d, dict)]
+    paused = [d for d in docs if job_file_state(d, now) == "PAUSED"]
+    bad = [d for d in paused if isinstance(d.get("before"), dict) and d["before"].get("state") not in JOB_CLEAN]
+    every, held, was = (
+        sorted({str(d.get("label", "?")).replace("com.conuco.", "") for d in x}) for x in (docs, paused, bad)
+    )
+    return n, labels, every, held, was
 
 
 def score_tiles(add, now=None):
@@ -6078,14 +6133,16 @@ def score_tiles(add, now=None):
 
     def failed(t):
         folder = t["feed"] = nas("status", "jobs")
-        n, labels, read = _failed_shared()
+        n, labels, read, held, was = _failed_shared()
         _settle(
             t,
             n,
             "red" if n else "green",
             now,
             folder,
-            ", ".join(labels) or "%d guarded jobs reporting, none failed" % len(read),
+            (", ".join(labels) or "%d guarded jobs reporting, none failed" % len(read))
+            + ("; %d paused, not counted" % len(held) if held else "")
+            + (" (failed before the pause: %s)" % ", ".join(was) if was else ""),
         )
 
     add(_tile("score-failed", "overview", "Failed jobs", "jobs", "#jobs", "errors"), failed)
@@ -7796,6 +7853,7 @@ AD_FEEDS = {
     "ad_upscale": lambda: _need_adopter().upscale_view(),
     "ad_console": lambda: _need_adopter().console_view(),
     "ad_roster": lambda: _need_adopter().roster(),
+    "ad_chat": lambda: _need_adopter().chat_view(),
     "ad_docs": lambda: _need_adopter().docs(HERE),
     "ad_runbook": lambda: dict(_need_adopter().runbook(HERE), version=VERSION),
 }
@@ -7821,6 +7879,9 @@ AD_WRITES = {
     "/api/ad/addon": lambda b, w: _need_adopter().save_addon(b, w),
     "/api/ad/upscale": lambda b, w: _need_adopter().upscale(b, w),
     "/api/ad/chat": lambda b, w: _need_adopter().chat(b, w),
+    "/api/ad/chats": lambda b, w: _need_adopter().chat_do(b, w),
+    "/api/ad/notes": lambda b, w: _need_adopter().save_notes(b, w),
+    "/api/ad/app": lambda b, w: _need_adopter().save_app(b, w),
 }
 
 
@@ -8301,8 +8362,10 @@ def _picks_with_ready():
 
 
 def _read_widgets(root, skip, local_filter=True):
-    out = []
+    out, ours = [], bool(OVERLAY) and root == overlay_widgets_dir()
     for path in sorted(glob.glob(os.path.join(root, "*", "widget.json"))):
+        if ours and not _overlay_exact(path):
+            continue
         try:
             w = read_json(path)
         except Exception:
@@ -8531,7 +8594,7 @@ def home_without_blocked(doc, route_ok=None):
         if not isinstance(slot, dict) or not slot.get("with"):
             return True
 
-        names = [n for n in feeds.get(slot.get("widget"), []) if n != "orchestration"]
+        names = [n for n in feeds.get(slot.get("widget"), []) if n not in ("orchestration", "chats")]
         return any(route_ok is None or route_ok("/api/data/" + n) for n in names)
 
     return dict(doc, pages=dict(pages, home=[s for s in slots if readable(s)]))
@@ -8571,7 +8634,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_CONSOLE_OPENER = urllib.request.build_opener(_NoRedirect)
+
+_CONSOLE_OPENER = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
 
 
 def console_request(method, rest, query="", body=None, timeout=15):
@@ -8705,7 +8769,7 @@ def request_log_path(site_id=None):
             re.sub(r"[^a-z0-9-]", "", sid.lower())[:30],
             hashlib.sha256(sid.encode("utf-8")).hexdigest()[:12],
         )
-    return os.path.join(os.path.expanduser("~/Library/Logs/conuco"), name)
+    return conuco_home("logs/" + name) if EDITION == "tester" else os.path.expanduser("~/Library/Logs/conuco/" + name)
 
 
 def open_request_log(path, max_bytes=None, backups=None):
@@ -8853,11 +8917,19 @@ def latest_known_version():
 BUG_KNOWN_SITES = ("admin", "dev", "preprod", "prod")
 
 
+def error_log_path():
+    pass
+
+    log = os.environ.get("CONUCO_ERROR_LOG") or os.path.expanduser("~/Library/Logs/conuco/dashboard.err.log")
+    own = conuco_home("logs/dashboard.err.log")
+    if EDITION == "tester":
+        return os.environ.get("CONUCO_ERROR_LOG") or own
+    return log if os.path.isfile(log) else own
+
+
 def bug_report(body):
     note = body.get("note") if isinstance(body.get("note"), str) else ""
-    log = os.environ.get("CONUCO_ERROR_LOG") or os.path.expanduser("~/Library/Logs/conuco/dashboard.err.log")
-    if not os.path.isfile(log):
-        log = conuco_home("logs/dashboard.err.log")
+    log = error_log_path()
     info = {"version": VERSION, "edition": EDITION, "site": SITE["id"], "commit": build_commit()}
 
     out = _bugreport.build(
@@ -8923,6 +8995,20 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False).encode("utf-8")
         elif isinstance(body, str):
             body = body.encode("utf-8")
+
+
+        if (
+            code == 200
+            and len(body) > 2048
+            and self.command == "GET"
+            and ctype.startswith("application/json")
+            and self.path.startswith("/api/data/")
+            and not local_client(self.client_address[0])
+        ):
+            self.extra_headers = list(getattr(self, "extra_headers", None) or ()) + [("Vary", "Accept-Encoding")]
+            if takes_gzip(self.headers.get("Accept-Encoding")):
+                body = gzip.compress(body, 5, mtime=0)
+                self.extra_headers.append(("Content-Encoding", "gzip"))
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         if code != 304:
@@ -9264,7 +9350,9 @@ class Handler(BaseHTTPRequestHandler):
             )
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            if n < 0 or n > (65536 if path in BIG_BODY else 8192):
+            if n < 0 or n > (
+                262144 if path in ("/api/chats", "/api/ad/chats") else 65536 if path in BIG_BODY else 8192
+            ):
                 raise ValueError("body too large")
             body = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(body, dict):
@@ -9571,7 +9659,7 @@ def start_lan():
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(LAN["cert"], LAN["key"])
-    srv = SiteServer(("0.0.0.0", LAN["port"]), LanHandler)
+    srv = SiteServer(("0.0.0.0", LAN["port"]), HomeHandler)
 
     srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -9583,7 +9671,13 @@ def start_lan():
     except OSError as error:
         sys.stderr.write("%s Grafana pass-through not started: %s\n" % (iso(), error))
     sys.stderr.write(
-        "%s LAN view (read-only) on https://0.0.0.0:%d for %s\n" % (iso(), LAN["port"], ",".join(LAN["clients"]))
+        "%s LAN view (%s) on https://0.0.0.0:%d for %s\n"
+        % (
+            iso(),
+            "whole dashboard after sign-in" if LAN["full"] else "read-only",
+            LAN["port"],
+            ",".join(LAN["clients"]),
+        )
     )
     return srv
 
@@ -9598,6 +9692,7 @@ class MobileHandler(LanHandler):
     VIEW = MOBILE
     WHERE = "private network"
     REMOTE_WRITES = MOBILE_WRITES
+    READ_ONLY = "read-only from the phone; use the home server for changes"
 
     def gport(self):
         return MOBILE["grafana_port"]
@@ -9639,9 +9734,9 @@ class MobileHandler(LanHandler):
         if self.lan_refuse() is not None:
             return None
         if self.headers.get_all("Transfer-Encoding") or (
-            not self.full() and urlparse(self.path).path not in MOBILE_WRITES
+            not self.full() and urlparse(self.path).path not in self.REMOTE_WRITES
         ):
-            return self.send(403, {"ok": False, "error": "read-only from the phone; use the home server for changes"})
+            return self.send(403, {"ok": False, "error": self.READ_ONLY})
         return Handler.do_POST(self)
 
     def do_DELETE(self):
@@ -9650,12 +9745,47 @@ class MobileHandler(LanHandler):
         if self.lan_refuse() is not None:
             return None
         if not self.full():
-            return self.send(403, {"ok": False, "error": "read-only from the phone; use the home server for changes"})
+            return self.send(403, {"ok": False, "error": self.READ_ONLY})
         return Handler.do_DELETE(self)
 
     def do_GET(self):
         self.session, self._full = None, None
         return LanHandler.do_GET(self)
+
+
+class HomeHandler(MobileHandler):
+    pass
+
+
+
+    VIEW = LAN
+    WHERE = "LAN"
+    REMOTE_WRITES = frozenset()
+    READ_ONLY = "read-only from the LAN; use the home server for changes"
+
+    def gport(self):
+        return GRAFANA["lan_port"]
+
+    def shared_address(self):
+        pass
+        ip = ipaddress.ip_address(self.client_address[0])
+        nets = [ipaddress.ip_network(c, strict=False) for c in LAN["clients"]]
+        return any(ip in n and n.num_addresses == 1 for n in nets if n.version == ip.version)
+
+    def full(self):
+        if getattr(self, "_full", None) is None:
+            self._full = bool(LAN["full"]) and mobile_full()
+        return self._full
+
+    def lan_route_ok(self, path):
+        return self.full() or LanHandler.lan_route_ok(self, path)
+
+    def origin_ok(self):
+        pass
+        origins = self.headers.get_all("Origin") or []
+        return len(origins) == 1 and origins[0].lower() in [
+            "https://" + h + port for h in self.VIEW["hosts"] for port in ("", ":%d" % LAN["port"])
+        ]
 
 
 class GrafanaMobile(GrafanaLan):
@@ -9904,6 +10034,49 @@ def _cert_days_left(path):
         return None
 
 
+def _phone_healthz(ctx, name, addr, port, pin=None):
+    pass
+    with socket.create_connection((str(addr), int(port)), timeout=4) as raw:
+        with ctx.wrap_socket(raw, server_hostname=name) as tls:
+            if pin is not None and tls.getpeercert(binary_form=True) != pin:
+                raise ValueError("another certificate answered")
+            tls.sendall(("GET /healthz HTTP/1.0\r\nHost: %s\r\n\r\n" % name).encode("ascii"))
+            got = b""
+            while len(got) < 8192:
+                part = tls.recv(4096)
+                if not part:
+                    break
+                got += part
+    return got
+
+
+def _phone_answer(ca, leaf, name, addr, port, context=ssl.create_default_context):
+    pass
+
+
+
+    try:
+        return _phone_healthz(context(cafile=ca), name, addr, port)
+    except ssl.SSLCertVerificationError as error:
+        if error.verify_code != 51:
+            raise
+        try:
+            with open(leaf, encoding="ascii") as f:
+                pem = f.read().split("-----END CERTIFICATE-----")[0] + "-----END CERTIFICATE-----\n"
+            pin = ssl.PEM_cert_to_DER_cert(pem[max(0, pem.find("-----BEGIN CERTIFICATE-----")) :])
+            with tempfile.NamedTemporaryFile("w", encoding="ascii", prefix="conuco-cert-") as f:
+                f.write(ssl.DER_cert_to_PEM_cert(pin))
+                f.flush()
+                days = _cert_days_left(f.name)
+        except (OSError, ValueError):
+            days = None
+        if days is None or days < 0:
+            raise
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    return _phone_healthz(ctx, name, addr, port, pin)
+
+
 def d_mobile():
     pass
 
@@ -9941,16 +10114,7 @@ def d_mobile():
         out["enrol_url"] = "http://%s:%s/" % (name, out["enrol_port"])
         live = {"ok": False, "detail": ""}
         try:
-            ctx = ssl.create_default_context(cafile=ca)
-            with socket.create_connection((str(out["addr"]), int(out["port"])), timeout=4) as raw:
-                with ctx.wrap_socket(raw, server_hostname=name) as tls:
-                    tls.sendall(("GET /healthz HTTP/1.0\r\nHost: %s\r\n\r\n" % name).encode("ascii"))
-                    got = b""
-                    while len(got) < 8192:
-                        part = tls.recv(4096)
-                        if not part:
-                            break
-                        got += part
+            got = _phone_answer(ca, leaf, name, out["addr"], out["port"])
             first = got.split(b"\r\n", 1)[0].decode("latin-1")
             live = {
                 "ok": first.split(" ")[1:2] == ["200"] and b'"ok": true' in got,
@@ -10793,7 +10957,11 @@ def auth_self_test(check):
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    pw = {k: "t-" + secrets.token_urlsafe(12) for k in ("boss", "eve", "vic", "ada", "x2", "vic2", "nobody", "wrong")}
+
+    pw = {
+        k: "t-" + "".join(secrets.choice("dfghjkqtz3456789") for _ in range(16))
+        for k in ("boss", "eve", "vic", "ada", "x2", "vic2", "nobody", "wrong")
+    }
     pw["short"] = secrets.token_hex(2)
     pw["named"] = "boss-" + secrets.token_hex(8)
 
@@ -11110,6 +11278,8 @@ def bug_self_test(check):
 def _ships(name):
     pass
     return os.path.isfile(os.path.join(HERE, name))
+
+
 
 
 def dispositions_self_test(check, tmp):
@@ -11456,7 +11626,155 @@ def release_cache_self_test(check):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+STARTER_PATHS_TEST = r"""
+import glob, os, shutil, subprocess, sys
+src, box = sys.argv[1:]
+os.makedirs(os.path.join(box, "data"))
+for path in glob.glob(os.path.join(src, "*.py")) + [os.path.join(src, "VERSION")]:
+    if os.path.isfile(path):
+        shutil.copy(path, box)
+sys.path.insert(0, box)
+os.environ.update(HOME=os.path.join(box, "home"), CONUCO_HOME="~/own", CONUCO_ERROR_LOG="")
+for name in ("CONUCO_REQUEST_LOG", "CONUCO_MOBILE_HOME"):
+    os.environ.pop(name, None)
+logs = os.path.join(box, "home", "Library", "Logs", "conuco")
+os.makedirs(logs)
+open(os.path.join(logs, "dashboard.err.log"), "w").close()  # the owner's log is there, and must stay unread
+with open(os.path.join(box, "EDITION"), "w") as f:
+    f.write("tester")
+import ai_bridge, server
+own = os.path.join(box, "home", "own")
+got = [ai_bridge.INBOX, server.CFG["bridge_inbox"], server.error_log_path(), server.request_log_path("prod")]
+want = [own + "/bridge/inbox"] * 2 + [own + "/logs/dashboard.err.log", own + "/logs/dashboard-requests.log"]
+phone = os.path.join(src, "mobile", "phone-setup.sh")
+said = subprocess.run(["bash", phone, "status"], capture_output=True, text=True).stdout
+print("ok" if got == want and own + "/mobile/" in said else [got, said])
+"""
+
+
+def phone_check_self_test(check):
+    pass
+    tmp = tempfile.mkdtemp(prefix="conuco-phone-")
+
+    def ssl_make(who, san):
+        p = os.path.join(tmp, who)
+        with open(p + ".cnf", "w", encoding="ascii") as f:
+            f.write(
+                "[req]\ndistinguished_name = dn\nprompt = no\n[dn]\nCN = %s\n[v3]\nbasicConstraints = critical,CA:TRUE\n"
+                "subjectAltName = %s\n" % (who, san)
+            )
+        subprocess.run(
+            ["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", p + ".key"], check=True
+        )
+        subprocess.run(
+            ["openssl", "req", "-x509", "-new", "-sha256", "-key", p + ".key", "-days", "2", "-config", p + ".cnf"]
+            + ["-extensions", "v3", "-out", p + ".crt"],
+            check=True,
+        )
+        return p
+
+    class Health(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"ok": true}')
+
+    class Picky:
+        pass
+
+        def __init__(self, code):
+            self.code = code
+
+        def __call__(self, cafile=None):
+            return self
+
+        def wrap_socket(self, raw, server_hostname=None):
+            error = ssl.SSLCertVerificationError(1, "certificate verify failed")
+            error.verify_code = self.code
+            raise error
+
+    asked, srv = [], None
+    try:
+        good, other = ssl_make("phone.test", "DNS:phone.test"), ssl_make("other.test", "DNS:other.test")
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Health)
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(good + ".crt", good + ".key")
+        srv.socket = tls.wrap_socket(srv.socket, server_side=True)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        port = srv.server_address[1]
+
+        def ask(ca, leaf, name="phone.test", **kw):
+            try:
+                return b'"ok": true' in _phone_answer(ca + ".crt", leaf + ".crt", name, "127.0.0.1", port, **kw)
+            except (OSError, ValueError) as error:
+                return type(error).__name__
+
+        limit = Picky(51)
+        check("phone check: a good chain answers", ask(good, good) is True)
+        check(
+            "phone check: an address limit the library can't read falls back to the exact certificate",
+            ask(good, good, context=limit) is True,
+        )
+        with open(good + ".crt", encoding="ascii") as f:
+            der = ssl.PEM_cert_to_DER_cert(f.read())
+        n, real, got = len(asked), _cert_days_left, []
+        with open(os.path.join(tmp, "old.crt"), "w", encoding="ascii") as f:
+            f.write(ssl.DER_cert_to_PEM_cert(re.sub(rb"\x17\x0d\d\d", b"\x17\x0d20", der)))
+        old = os.path.join(tmp, "old")
+        ended = _cert_days_left(old + ".crt")
+        got.append(ask(good, old, context=limit))
+        got.append(ask(good, os.path.join(tmp, "none"), context=limit))
+        try:
+            globals()["_cert_days_left"] = lambda path: 0
+            got.append(ask(good, good, context=limit))
+        finally:
+            globals()["_cert_days_left"] = real
+        check(
+            "phone check: the exact certificate counts on its last day, not after it, and not unread",
+            ended < 0 and got == ["SSLCertVerificationError"] * 2 + [True] and len(asked) == n + 1,
+        )
+        n = len(asked)
+        check(
+            "phone check: another certificate is refused, and nothing is sent to it",
+            ask(good, other, context=limit) == "ValueError" and len(asked) == n,
+        )
+        check(
+            "phone check: every other refusal stands",
+            ask(good, good, context=Picky(10)) == "SSLCertVerificationError"
+            and ask(good, good, "other.test") == ask(other, good) == "SSLCertVerificationError"
+            and len(asked) == n,
+        )
+    finally:
+        if srv:
+            srv.shutdown()
+            srv.server_close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def self_test():
+    pass
+
+
+    own = conuco_home("guardrails.json")
+    before = os.environ.get("CONUCO_HOME")
+    box = tempfile.mkdtemp(prefix="conuco-home-test-") if EDITION == "tester" else ""
+    if box:
+        os.environ["CONUCO_HOME"] = box
+    try:
+        return _self_test_checks(own)
+    finally:
+        if box:
+            os.environ.pop("CONUCO_HOME", None)
+            if before is not None:
+                os.environ["CONUCO_HOME"] = before
+            shutil.rmtree(box, ignore_errors=True)
+
+
+def _self_test_checks(own):
     import http.client
 
     global \
@@ -11490,6 +11808,13 @@ def self_test():
     def check(name, cond):
         results.append((name, bool(cond)))
 
+    own_before = os.stat(own).st_mtime_ns if os.path.isfile(own) else None
+
+
+
+    os.environ["CONUCO_LLM_QUEUE_URL"] = "http://127.0.0.1:9"
+    sys.modules.pop("conuco_ai_bridge", None)
+    check("self-test: the machine's own local models are out of reach", _bridge().Ollama().url == "http://127.0.0.1:9")
 
 
     _d = datetime.date(2026, 12, 2)
@@ -11822,6 +12147,21 @@ def self_test():
                 "cards: a new start opens no card it already knows, and what is kept is its user's alone",
                 _ci_f == (["one changed", "two changed"], ["index.json"])
                 and os.stat(_ci_file).st_mode & 0o777 == 0o600,
+            )
+            _ci_path = os.path.join(tmp, "board/export/cards/TKT-71.json")
+            with open(_ci_path) as f:
+                _ci_whole = f.read()
+            with open(_ci_path, "w") as f:
+                f.write("{")
+            _ci_put([("TKT-71", "t9"), ("TKT-72", "t3")])
+            _ci_h = [(r["task"], r.get("old_copy")) for r in _cards_from_index()]
+            with open(_ci_path, "w") as f:
+                f.write(_ci_whole)
+            _ci_put([("TKT-71", "t2"), ("TKT-72", "t3")])
+            check(
+                "cards: one that can't be read keeps its last row, marked with its date, only until it reads again",
+                _ci_h == [("one changed", "t2"), ("two changed", None)]
+                and not any("old_copy" in r for r in _cards_from_index()),
             )
             with open(_ci_file, "w") as f:
                 f.write('{"shape": "old", "rows": {"TKT-71": ["t2", {}]}}')
@@ -12186,9 +12526,17 @@ def self_test():
             _CACHE.pop("jobs_shared", None)
             _fs_a = d_brief()
             os.makedirs(os.path.join(tmp, "fs-nas", "status", "jobs"))
-            for _fs_n, _fs_s in (("one", "FAILED"), ("two", "OK")):
+            for _fs_n, _fs_s in (("one", "FAILED"), ("two", "OK"), ("five", "PAUSED")):
                 with open(os.path.join(tmp, "fs-nas", "status", "jobs", "com.conuco.%s.json" % _fs_n), "w") as f:
-                    json.dump({"label": "com.conuco." + _fs_n, "state": _fs_s}, f)
+                    json.dump(
+                        {
+                            "label": "com.conuco." + _fs_n,
+                            "state": _fs_s,
+                            "paused": {"until": "2999-01-01T00:00:00+00:00"},
+                            "before": {"state": "FAILED"},
+                        },
+                        f,
+                    )
             _CACHE.pop("jobs_shared", None)
             _fs_b = d_brief()
             globals().update(
@@ -12209,12 +12557,49 @@ def self_test():
             (_fs_c["failed_jobs"], _fs_c["failed_from"], _fs_c["failed_unreported"])
             == (["com.conuco.one"], "status files", ["com.conuco.three"])
             and [j["label"] for j in _fs_c["below_bar_jobs"]] == ["com.conuco.four"]
-            and _fs_s["score-failed"]["value"] == len(_fs_c["failed_jobs"]) == 1,
+            and _fs_s["score-failed"]["value"] == len(_fs_c["failed_jobs"]) == 1
+            and _fs_c["paused_jobs"] == _fs_c["paused_failed"] == ["com.conuco.five"]
+            and "failed before the pause: five" in str(_fs_s["score-failed"]),
         )
         check(
             "brief: a site that sees no job takes the failed ones from their status files, and says so",
             (_fs_a["failed_jobs"], _fs_a["failed_from"]) == ([], None)
             and (_fs_b["failed_jobs"], _fs_b["failed_from"]) == (["com.conuco.one"], "status files"),
+        )
+        _pj_now = datetime.datetime(2026, 12, 25, 20, 0, tzinfo=datetime.timezone.utc)
+
+        def _pj(until, before="FAILED"):
+            return {"state": "PAUSED", "paused": {"until": until}, "before": {"state": before}}
+
+        check(
+            "job files: a pause counts only until its end time, then the result from before it does",
+            [
+                job_file_state(d, _pj_now)
+                for d in (
+                    {"state": "OK"},
+                    {"state": "FAILED"},
+                    _pj("2026-12-31T23:00:00-05:00"),
+                    _pj("2026-12-25T15:00:00-05:00"),
+                    _pj("2026-12-25T14:00:00-05:00", "OK"),
+                    _pj("2026-12-31T23:00:00"),
+                    _pj(None),
+                    {"state": "PAUSED", "paused": "x", "before": None},
+                    _pj("2026-12-20T00:00:00Z", "PAUSED"),
+                )
+            ]
+            == ["OK", "FAILED", "PAUSED", "FAILED", "OK", "FAILED", "FAILED", "UNKNOWN", "UNKNOWN"],
+        )
+        check(
+            "job files: a paused job is not counted as failed, an ended pause over a failure is",
+            score_failed(
+                [
+                    dict(_pj("2026-12-31T23:00:00-05:00"), label="com.conuco.held"),
+                    dict(_pj("2026-12-24T23:00:00-05:00"), label="com.conuco.over"),
+                ],
+                None,
+                _pj_now,
+            )
+            == (1, ["over"]),
         )
         with open(os.path.join(tmp, "board/approvals/QUEUE.md"), "a") as f:
             f.write(
@@ -13408,8 +13793,39 @@ def self_test():
         )
         _p5 = _got("/api/data/freeze", Accept_Encoding="gzip", If_None_Match="*")
         check(
-            "page files: data is never kept by the browser and never packed",
+            "page files: data is never kept by the browser, and not packed for one on this machine",
             _p5[0] == 200 and _p5[1]["Cache-Control"] == "no-store" and not {"ETag", "Content-Encoding"} & set(_p5[1]),
+        )
+
+        def _sent(ip, path="/api/data/x", size=5000, accept="gzip", **kw):
+            h = Handler.__new__(Handler)
+            h.client_address, h.path, h.command, h.wfile = (ip, 1), path, kw.pop("command", "GET"), io.BytesIO()
+            h.headers, h.extra_headers, got = {"Accept-Encoding": accept}, None, {}
+            h.send_response = lambda c, *_a: None
+            h.send_header = lambda k, v: got.__setitem__(k, v)
+            h.end_headers = lambda: None
+            h.send(kw.pop("code", 200), b'"' + b"a" * size + b'"', "application/json; charset=utf-8")
+            return got.get("Content-Encoding"), h.wfile.getvalue(), got
+
+        _g1 = _sent("10.9.8.7")
+        check(
+            "data feeds: packed for a browser on another machine that takes it, and for nothing else",
+            _g1[0] == "gzip"
+            and gzip.decompress(_g1[1]) == b'"' + b"a" * 5000 + b'"'
+            and int(_g1[2]["Content-Length"]) == len(_g1[1])
+            and _g1[2]["Cache-Control"] == "no-store"
+            and _sent("10.9.8.7", accept="")[2]["Vary"] == "Accept-Encoding"
+            and not any(
+                x[0]
+                for x in (
+                    _sent("127.0.0.1"),
+                    _sent("10.9.8.7", accept=""),
+                    _sent("10.9.8.7", size=100),
+                    _sent("10.9.8.7", code=500),
+                    _sent("10.9.8.7", path="/api/session"),
+                    _sent("10.9.8.7", command="POST"),
+                )
+            ),
         )
         _sf = os.path.join(tmp, "copy.js")
         _sv = []
@@ -13683,7 +14099,6 @@ def self_test():
         st, b = req("POST", "/api/branding/save", json.dumps({"name": "<b>x</b>"}), Wc)
         check("branding refuses markup", st == 200 and json.loads(b)["saved"] is False)
         import contextlib
-        import io
 
         with contextlib.redirect_stdout(io.StringIO()) as buf:
             core_rc = _core().self_test()
@@ -13866,7 +14281,21 @@ def self_test():
             True
         )
         try:
+            os.makedirs(os.path.join(ov, "widgets", "linked"))
+            os.makedirs(os.path.join(ov, "elsewhere"))
+            with open(os.path.join(ov, "elsewhere", "widget.json"), "w") as f:
+                json.dump({"id": "linked", "title": "x"}, f)
+            os.symlink(
+                os.path.join(ov, "elsewhere", "widget.json"), os.path.join(ov, "widgets", "linked", "widget.json")
+            )
             cat = {w["id"]: w for w in catalog()}
+            os.unlink(os.path.join(ov, "widgets", "linked", "widget.json"))
+            shutil.copy(os.path.join(ov, "elsewhere", "widget.json"), os.path.join(ov, "widgets", "linked"))
+            check(
+                "overlay: a widget whose description is a link stays out of the catalog; the same file itself is in it",
+                "linked" not in cat and "linked" in {w["id"] for w in catalog()},
+            )
+            shutil.rmtree(os.path.join(ov, "widgets", "linked"))
             check(
                 "overlay: a customer widget joins the catalog with known feeds only",
                 cat.get("lab-status", {}).get("overlay") is True and cat["lab-status"]["data"] == ["hardware"],
@@ -15357,6 +15786,17 @@ JSON.stringify(out);"""
                 and (os.environ.get("CONUCO_ACCOUNTS") or _auth.accounts_path() == conuco_home("accounts.json"))
                 and _adopter().home() == os.path.join(tmp, "moved"),
             )
+            started = subprocess.run(
+                [sys.executable, "-B", "-c", STARTER_PATHS_TEST, HERE, os.path.join(tmp, "edition")],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                env=dict(os.environ, CONUCO_ERROR_LOG=""),
+            )
+            check(
+                "one folder: a fresh starter copy reads its own inbox, logs and phone settings, never the owner's",
+                started.stdout.strip() == "ok",
+            )
             if EDITION == "tester":
                 away = os.path.join(tmp, "away")
                 os.mkdir(away)
@@ -15660,6 +16100,7 @@ JSON.stringify(out);"""
                         "phone full mode: a forged cookie is refused",
                         mcall("GET", "/api/data/freeze", "conuco_session=" + "A" * 40)[0] == 401,
                     )
+                    home_view_test(check, tmp, owner="owner1", pw=pw)
                     os.chmod(MOBILE_GATE.store.path, 0o644)
                     check(
                         "phone full mode: an account file others can read never turns full mode on",
@@ -15787,6 +16228,7 @@ JSON.stringify(out);"""
         if si is not None and "si_real_sys" in locals():
             si.SYS, si.run_check = si_real_sys, si_real_check
     release_cache_self_test(check)
+    phone_check_self_test(check)
     auth_self_test(check)
     bug_self_test(check)
     _adopter().self_test(check)
@@ -15796,6 +16238,8 @@ JSON.stringify(out);"""
     DATA.clear()
     DATA.update(feeds_real)
     SITE = site_real
+    own_after = os.stat(own).st_mtime_ns if os.path.isfile(own) else None
+    check("self-test: the person's own guardrails are left as they are", own_after == own_before)
     for name, ok in results:
         print(("PASS " if ok else "FAIL ") + name)
     bad = [n for n, ok in results if not ok]
@@ -15805,6 +16249,95 @@ JSON.stringify(out);"""
     print("%d/%d passed" % (len(results) - len(bad), len(results)))
     JOURNAL_LOCK = live_journal_lock
     return 0 if not bad else 1
+
+
+def home_view_test(check, tmp, owner, pw):
+    pass
+    saved = dict(LAN)
+    LAN.update({"clients": ["127.0.0.0/8"], "hosts": ["mini.test"], "full": False})
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), HomeHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def call(method, path, cookie="", body=None, origin="https://mini.test:%d" % LAN["port"], kind="application/json"):
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=20)
+        head = {"Host": "mini.test", "Content-Type": kind, "X-Conuco": "1", "Origin": origin, "Cookie": cookie}
+        c.request(method, path, body=body or (None if method == "GET" else b"{}"), headers=head)
+        r = c.getresponse()
+        out = r.status, r.read(), r.getheader("Set-Cookie") or ""
+        c.close()
+        return out
+
+    sign_in = json.dumps({"name": owner, "password": pw}).encode()
+    try:
+        check(
+            "home view: an account alone changes nothing; without the setting it stays read-only",
+            call("GET", "/api/data/freeze")[0] == 200
+            and [call("GET", p)[0] for p in ("/api/data/holdings", "/api/data/mobile")] == [403, 403]
+            and [call("POST", p)[0] for p in ("/api/auth/login", "/api/bridge/upscale-sent", "/api/approve")]
+            == [403] * 3
+            and call("DELETE", "/api/console/x")[0] == 403,
+        )
+        LAN["full"] = True
+        check(
+            "home view: with the setting, everything but the sign-in page needs a session",
+            call("GET", "/")[0] == 303
+            and [call("GET", p)[0] for p in ("/api/data/freeze", "/api/data/holdings", "/api/widgets")] == [401] * 3
+            and [call("POST", p)[0] for p in ("/api/approve", "/api/voice/hear", "/api/bridge/save")] == [401] * 3
+            and call("GET", "/login")[0] == 200,
+        )
+        bad = [
+            call("POST", "/api/auth/login", body=sign_in, origin=o)[0]
+            for o in ("https://evil.test", "http://mini.test", "https://mini.test:%d" % MOBILE["port"], "null")
+        ]
+        st, _, set_cookie = call("POST", "/api/auth/login", body=sign_in, origin="https://mini.test")
+        cookie = set_cookie.split(";")[0]
+        check(
+            "home view: sign-in works from its own page only, also through the front door's name, with a Secure cookie",
+            bad == [403] * 4 and st == 200 and "Secure" in set_cookie and "HttpOnly" in set_cookie,
+        )
+        write, said, _ = call("POST", "/api/bugreport/build", cookie)
+        control = call("POST", "/api/bridge/save", cookie)
+        heard = call("POST", "/api/voice/hear", cookie, kind="text/plain")[0]
+        check(
+            "home view: signed in, it is the whole dashboard, and it takes a recording",
+            call("GET", "/api/data/holdings", cookie)[0] == 200
+            and write == 200
+            and json.loads(said)["ok"] is True
+            and (control[0], b"only on this machine" in control[1]) in ((200, False), (400, False))
+            and heard in ((404,) if EDITION == "tester" or not LOCAL_MODELS else (415,))
+            and call("POST", "/api/bridge/save", cookie, origin="https://evil.test")[0] == 403,
+        )
+        wrong = json.dumps({"name": "guess%d", "password": "wrong pass here"})
+        for clients, last in (["127.0.0.0/8"], 429), (["127.0.0.1/32"], 200):
+            LAN["clients"], MOBILE_GATE.sessions.fails = clients, {}
+            for i in range(20):
+                call("POST", "/api/auth/login", body=(wrong % (i // 5)).encode())
+            named = call("POST", "/api/auth/login", body=(wrong % 0).encode())[0]
+            check(
+                "home view: twenty wrong sign-ins lock their names, and the address only where it is one person's (%s)"
+                % clients[0],
+                (named, call("POST", "/api/auth/login", body=sign_in)[0]) == (429, last),
+            )
+        MOBILE_GATE.sessions.fails = {}
+        LAN["clients"] = ["127.0.0.0/8"]
+        path, aside = MOBILE_GATE.store.path, MOBILE_GATE.store.path + ".aside"
+        os.rename(path, aside)
+        check(
+            "home view: the setting without an account is read-only, also for a session from before",
+            call("GET", "/api/data/freeze")[0] == 200
+            and call("GET", "/api/data/holdings", cookie)[0] == 403
+            and [call("POST", p, cookie)[0] for p in ("/api/approve", "/api/voice/hear")] == [403, 403],
+        )
+        os.rename(aside, path)
+        LAN["clients"] = ["203.0.113.0/24"]
+        check(
+            "home view: a network that is not listed is refused, signed in or not", call("GET", "/", cookie)[0] == 403
+        )
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        LAN.clear()
+        LAN.update(saved)
 
 
 def phone_accounts_cli(action, name="", dry=False, ask=None, out=None):
@@ -15887,6 +16420,7 @@ def phone_accounts_cli(action, name="", dry=False, ask=None, out=None):
         return 2
     out(
         "%s phone account %s. The phone view is now the full dashboard: sign in on the phone or the MacBook with this name."
+        " So is the home-network view, where CONUCO_DASHBOARD_LAN_FULL=1 is set."
         % ("created" if action == "add" else "new password set for", name)
     )
     return 0
