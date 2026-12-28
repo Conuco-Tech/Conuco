@@ -29,7 +29,10 @@ while [ $# -gt 0 ]; do
 done
 case "$MODE" in plan|apply|smoke|status|undo) ;; *) echo "usage: phone-setup.sh plan|apply|smoke|status|undo"; exit 2;; esac
 
-MH="${CONUCO_MOBILE_HOME:-${CONUCO_HOME:-$HOME/.conuco}/mobile}"
+# The folder as the server and the starter script read it: a "~/" is this account's home, a bare name is under here.
+CH="${CONUCO_HOME:-$HOME/.conuco}"
+case "$CH" in /*) ;; "~") CH="$HOME";; "~/"*) CH="$HOME/${CH#??}";; *) CH="$(pwd)/$CH";; esac
+MH="${CONUCO_MOBILE_HOME:-$CH/mobile}"
 CA_DIR="$MH/ca"; TLS_DIR="$MH/tls"; ENV_FILE="$MH/dashboard-mobile.env"; STATE="$MH/state.json"
 PORT=8773; ENROL_PORT=8778; GRAFANA_PORT=8779
 CA_DAYS=1826          # five years for the root

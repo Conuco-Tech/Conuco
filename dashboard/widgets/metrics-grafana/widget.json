@@ -1,7 +1,7 @@
 {
  "id": "metrics-grafana",
  "title": "Metrics (Grafana)",
- "version": "1.2.0",
+ "version": "1.3.0",
  "page": "status",
  "tag": "external",
  "size": {

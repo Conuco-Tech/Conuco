@@ -12,7 +12,7 @@ Status is under Settings > Phone app.
 | `bash dashboard/mobile/phone-setup.sh status` | What is set up now, the fingerprint and the last smoke result. |
 | `bash dashboard/mobile/phone-setup.sh undo [--remove-ca]` | Turns the phone view off (settings moved aside, not deleted). The CA is kept unless `--remove-ca` (moved aside, not deleted). Restart the dashboard after. |
 
-Ports on the tailnet address only: 8773 dashboard (HTTPS, read-only), 8778 enrolment page (HTTP, certificate only),
+Ports on the tailnet address only: 8773 dashboard (HTTPS; read-only without a phone account, the full dashboard behind a sign-in with one), 8778 enrolment page (HTTP, certificate only),
 8779 chart pass-through (HTTPS). Phone guide: [ENROL.md](ENROL.md).
 
 Rules the code enforces: the dashboard refuses to start the phone view on a non-tailnet address or with a client range

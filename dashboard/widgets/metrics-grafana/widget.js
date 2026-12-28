@@ -38,7 +38,7 @@
         return '<div class="mg-grid">' + list.map(function (x) {
           var src = base + "/d-solo/" + encodeURIComponent(uid || "") + "/" + slug + "?orgId=1&panelId=" + encodeURIComponent(x.id) +
             "&theme=dark&refresh=" + refresh + "&from=" + encodeURIComponent(range) + "&to=now&kiosk";
-          return '<div class="mg-p mg-w' + (x.w === 12 ? 12 : 6) + '"><iframe title="' + esc(x.title) + '" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '"></iframe></div>';
+          return '<div class="mg-p mg-w' + (x.w === 12 ? 12 : 6) + '"><div class="mg-wait w-muted" role="status">Loading</div><iframe title="' + esc(x.title) + '" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '"></iframe></div>';
         }).join("") + "</div>";
       };
 
@@ -51,6 +51,14 @@
           frames(gr.dashboard, gr.slug, list, gr.range || "now-7d", "1m");
       }).join("");
       el.innerHTML = head + frames(m.dashboard, "shop", panels, "now-3h", "30s") + extra;
+
+      Array.prototype.forEach.call(el.querySelectorAll ? el.querySelectorAll(".mg-p") : [], function (p) {
+        var f = p.querySelector("iframe"), w = p.querySelector(".mg-wait"), t = null;
+        if (!f || !w) { return; }
+        var late = function () { if (t === null) { t = setTimeout(function () { w.innerHTML = 'Still loading. <a href="' + esc(f.getAttribute("src")) + '" target="_blank" rel="noopener noreferrer">Open this panel in Grafana</a>'; }, 15000); } };
+        f.addEventListener("load", function () { clearTimeout(t); t = 0; w.remove(); });
+        if (typeof IntersectionObserver === "function") { var o = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { o.disconnect(); late(); } }); o.observe(p); } else { late(); }
+      });
     }
   });
 })();

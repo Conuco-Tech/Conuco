@@ -846,6 +846,24 @@ def tree_of(repo, sha):
     return tree
 
 
+def put_compose(path, data):
+    pass
+    tmp = path + ".new"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def compose_of(repo, sha):
+    pass
+    if not SHA_RE.match(sha):
+        raise SiteError("not a commit id")
+    rc, data, _ = _git(repo, "show", sha + ":dashboard/container/compose.yaml", binary=True)
+    if rc != 0 or not data:
+        raise SiteError("no compose file in %s" % sha[:7])
+    return data
+
+
 def customer_settings(customer_file=None):
     pass
 
@@ -924,6 +942,7 @@ def sync_container(site, head, repo=REPO, base=BASE, host=None, test_state=TEST_
     tmp = os.path.join(sdir, "build.tmp-%d" % os.getpid())
     shutil.rmtree(tmp, ignore_errors=True)
     built, tag, tree, n = "", "", "", 0
+    compose = os.path.join(sdir, "compose.yaml")
     try:
         tree = tree_of(repo, head["sha"])
         tag = "%s:tree-%s" % (IMAGE, tree[:12])
@@ -934,8 +953,8 @@ def sync_container(site, head, repo=REPO, base=BASE, host=None, test_state=TEST_
         ):
             raise SiteError("branch %s has no container files; not deployed" % site["branch"])
         n = check_sums(tmp)
-        compose = os.path.join(sdir, "compose.yaml")
-        shutil.copyfile(os.path.join(tmp, "container", "compose.yaml"), compose)
+        with open(os.path.join(tmp, "container", "compose.yaml"), "rb") as f:
+            put_compose(compose, f.read())
         if host.image_tree(tag) == tree:
             built = "reused image %s" % tag
         else:
@@ -954,6 +973,13 @@ def sync_container(site, head, repo=REPO, base=BASE, host=None, test_state=TEST_
         ok, last = host.wait_healthy(site, head["sha"])
         if not ok:
             raise SiteError(last)
+        new_st = {
+            "commit": head["sha"],
+            "tree": tree,
+            "image": tag,
+            "previous": st.get("image") if st.get("image") != tag else st.get("previous"),
+        }
+        _write_container_state(base, sid, new_st)
     except Exception as error:
         shutil.rmtree(tmp, ignore_errors=True)
         detail = (
@@ -963,25 +989,18 @@ def sync_container(site, head, repo=REPO, base=BASE, host=None, test_state=TEST_
         if prev and st.get("commit") and prev != tag:
 
             back = {"short": st["commit"][:7], "sha": st["commit"], "subject": ""}
-            okt, _ = host.tag(prev, "%s:%s" % (IMAGE, sid))
             try:
-                oku = (
-                    okt
-                    and host.up(sid, os.path.join(sdir, "compose.yaml"), compose_env(site, back, repo, test_state))[0]
-                )
-            except SiteError:
+
+                put_compose(compose, compose_of(repo, st["commit"]))
+                okt, _ = host.tag(prev, "%s:%s" % (IMAGE, sid))
+                oku = okt and host.up(sid, compose, compose_env(site, back, repo, test_state))[0]
+            except (SiteError, OSError, subprocess.SubprocessError) as back_error:
                 oku = False
+                detail += "; %s" % (str(back_error) if isinstance(back_error, SiteError) else type(back_error).__name__)
             detail += "; previous image %s %s" % (prev.split(":")[-1], "restored" if oku else "could not be restored")
         _log_deploy(base, sid, dict(entry, result="fail", detail=detail))
         return {"site": sid, "result": "fail", "commit": head["short"], "detail": detail}
     shutil.rmtree(tmp, ignore_errors=True)
-    new_st = {
-        "commit": head["sha"],
-        "tree": tree,
-        "image": tag,
-        "previous": st.get("image") if st.get("image") != tag else st.get("previous"),
-    }
-    _write_container_state(base, sid, new_st)
     return_detail = "%d files verified; %s; container healthy" % (n, built)
     _log_deploy(base, sid, dict(entry, result="deployed", detail=return_detail))
     return {"site": sid, "result": "deployed", "commit": head["short"], "detail": return_detail}
@@ -1310,12 +1329,12 @@ def self_test():
             def prune(self, keep):
                 self.pruned = sorted(keep)
 
-        def add_container_files():
+        def add_container_files(compose="services: {}\n"):
             os.makedirs(os.path.join(repo, "dashboard", "container"), exist_ok=True)
             with open(os.path.join(repo, "dashboard", "container", "Dockerfile"), "w") as f:
                 f.write("FROM scratch\n")
             with open(os.path.join(repo, "dashboard", "container", "compose.yaml"), "w") as f:
-                f.write("services: {}\n")
+                f.write(compose)
             with open(os.path.join(repo, "dashboard", "sites.json"), "w") as f:
                 f.write(json.dumps({"x": 1}))
             rels = []
@@ -1362,8 +1381,9 @@ def self_test():
             and fd.ups[-1] == ("preprod", branch_head(repo, "preprod")["short"], "%s:tree-%s" % (IMAGE, tree[:12])),
         )
         old_image = container_state(base, "dev")["image"]
+        dev_compose = os.path.join(base, "sites", "dev", "compose.yaml")
         write_tree("# three\n")
-        add_container_files()
+        add_container_files("services: {new: {}}\n")
         g("add", "-A")
         g("commit", "-q", "-m", "three")
         fd.healthy_ok = False
@@ -1374,6 +1394,43 @@ def self_test():
             and "restored" in c3["detail"]
             and fd.tags["%s:dev" % IMAGE] == old_image
             and container_state(base, "dev")["image"] == old_image,
+        )
+        with open(dev_compose) as f:
+            check(
+                "t27b the previous image runs with its own compose file, not the new one", f.read() == "services: {}\n"
+            )
+        with open(dev_compose, "w") as f:
+            f.write("services: {left by a failed run: {}}\n")
+        real_state, ups27 = _write_container_state, len(fd.ups)
+
+        def full_disk(*_a):
+            raise OSError(28, "no space")
+
+        fd.healthy_ok = True
+        globals()["_write_container_state"] = full_disk
+        try:
+            c27 = sync_container(cdev, branch_head(repo, "dev"), repo, base, fd, tstate)
+        finally:
+            globals()["_write_container_state"] = real_state
+        with open(dev_compose) as f:
+            check(
+                "t27c a deploy that can't be recorded goes back too, whatever file an earlier run left",
+                c27["result"] == "fail"
+                and "restored" in c27["detail"]
+                and len(fd.ups) == ups27 + 2
+                and f.read() == "services: {}\n"
+                and container_state(base, "dev")["image"] == old_image,
+            )
+        fd.healthy_ok = False
+        real_of, ups27 = compose_of, len(fd.ups)
+        globals()["compose_of"] = lambda *_a: (_ for _ in ()).throw(SiteError("no compose file"))
+        try:
+            c27 = sync_container(cdev, branch_head(repo, "dev"), repo, base, fd, tstate)
+        finally:
+            globals()["compose_of"] = real_of
+        check(
+            "t27d without its own compose file the previous image is not started",
+            "could not be restored" in c27["detail"] and len(fd.ups) == ups27 + 1,
         )
         global CUSTOMER_FILE
         saved_cf, CUSTOMER_FILE = CUSTOMER_FILE, os.path.join(tmp, "no-customer.json")
@@ -1403,6 +1460,8 @@ def self_test():
             "t28 the next healthy deploy records the old image as the fallback",
             c4["result"] == "deployed" and st4["previous"] == old_image and st4["image"] != old_image,
         )
+        with open(dev_compose) as f:
+            check("t28b a healthy deploy runs with its own compose file", f.read() == "services: {new: {}}\n")
         prune_images(base, fd, {"sites": [cdev, cpre, by_id(doc)["admin"], by_id(doc)["prod"]], "promotions": []})
         check(
             "t29 pruning keeps every image a container site uses now or falls back to",

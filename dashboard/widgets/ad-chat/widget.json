@@ -1,0 +1,20 @@
+{
+ "id": "ad-chat",
+ "title": "Chat",
+ "version": "1.0.0",
+ "page": "home",
+ "tag": "internal",
+ "size": {
+  "w": 12,
+  "h": 8
+ },
+ "refresh_s": 300,
+ "data": [
+  "ad_chat"
+ ],
+ "entry": "widget.js",
+ "description": "One saved chat across the AI apps and models you use. A model answers here; for an app the page prepares the text to copy, and you paste its answer back.",
+ "pages": [
+  "home"
+ ]
+}

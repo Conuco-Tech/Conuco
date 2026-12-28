@@ -352,13 +352,19 @@ class Gate:
                 h.send(400, {"ok": False, "error": str(e)})
                 return True
             name = str(body.get("name") or "").strip().lower()[:64]
-            if self.sessions.locked("n:" + name, FAILS_PER_NAME) or self.sessions.locked("a:" + ip, FAILS_PER_ADDR):
+
+
+            shared = bool(getattr(h, "shared_address", bool)())
+            if self.sessions.locked("n:" + name, FAILS_PER_NAME) or (
+                not shared and self.sessions.locked("a:" + ip, FAILS_PER_ADDR)
+            ):
                 h.send(429, {"ok": False, "error": "too many failed sign-ins; try again in 15 minutes"})
                 return True
             role = self.store.check(name, body.get("password"))
             if not role:
                 self.sessions.fail("n:" + name)
-                self.sessions.fail("a:" + ip)
+                if not shared:
+                    self.sessions.fail("a:" + ip)
                 h.send(401, {"ok": False, "error": "wrong name or password"})
                 return True
             self.sessions.clear("n:" + name)

@@ -217,7 +217,8 @@
       if (!oll || !oll.up) { return name.toUpperCase() + " OFFLINE"; }
       var has = function (list) { return (list || []).some(function (m) { return String(m).toLowerCase().indexOf(name) === 0; }); };
       if (has(oll.loaded)) { return name.toUpperCase() + " ACTIVE"; }
-      return name.toUpperCase() + (has(oll.models) ? " READY" : " NOT INSTALLED");
+
+      return name.toUpperCase() + (has(oll.models) ? " READY" : oll.ollama === false ? " QUIET THE LAST HOUR" : " NOT INSTALLED");
     };
     var beh = model("alpha") + " | " + model("beta");
     var areas = kn && kn.areas ? kn.areas.length : 0;
@@ -1486,7 +1487,7 @@
   function cardRow(c) {
     var v = String(c["Verification result"] || "").toUpperCase();
     return '<div class="dt-card" data-card="' + esc(c.ID) + '"><span class="dot ' + (v === "PASS" ? "green" : v === "FAIL" ? "red" : "grey") + '"></span><span class="mono">' + esc(c.ID) + "</span> " + esc(String(c.Task || "").slice(0, 110)) +
-      '<span class="muted dt-cs">' + esc(c.Status || "") + "</span></div>";
+      '<span class="muted dt-cs">' + esc(c.Status || "") + (c.old_copy ? ", as of " + esc(localTime(c.old_copy)) : "") + "</span></div>";
   }
   function dtFillCards(box) {
     Array.prototype.forEach.call(box.querySelectorAll("[data-cardlist],[data-cardsby]"), function (slot) {
@@ -1716,7 +1717,7 @@
   var SUBMIT = {"suggest": "/api/suggest", "intake-save": "/api/intake/save", "intake-check": "/api/intake/check", "intake-keyref": "/api/intake/keyref",
 
     "intake-discover": "/api/intake/discover", "site-promote": "/api/admin/promote", "bridge-save": "/api/bridge/save",
-    "bridge-task": "/api/bridge/task", "bridge-upscale": "/api/bridge/upscale", "bridge-upscale-sent": "/api/bridge/upscale-sent", "shadow-reveal": "/api/shadow/reveal",
+    "bridge-task": "/api/bridge/task", "bridge-upscale": "/api/bridge/upscale", "bridge-upscale-sent": "/api/bridge/upscale-sent",  "shadow-reveal": "/api/shadow/reveal",
     "shadow-promote": "/api/shadow/promote", "onboarding-save": "/api/onboarding/save",
 
     "guardrails-save": "/api/guardrails/save", "updates-save": "/api/updates/save", "instance-build": "/api/instance/build",
@@ -1724,7 +1725,7 @@
 
     "ad-approve": "/api/ad/approve", "ad-run": "/api/ad/run", "ad-lesson": "/api/ad/lesson", "ad-model": "/api/ad/model",
     "ad-model-test": "/api/ad/model-test", "ad-agent": "/api/ad/agent", "ad-connector": "/api/ad/connector",
-    "ad-connector-test": "/api/ad/connector-test", "ad-schedule": "/api/ad/schedule", "ad-kill": "/api/ad/kill", "ad-backup": "/api/ad/backup", "ad-onboarding": "/api/ad/onboarding", "ad-work": "/api/ad/work", "ad-doc": "/api/ad/doc", "ad-picks": "/api/ad/picks", "ad-addon": "/api/ad/addon", "ad-upscale": "/api/ad/upscale", "ad-chat": "/api/ad/chat"};
+    "ad-connector-test": "/api/ad/connector-test", "ad-schedule": "/api/ad/schedule", "ad-kill": "/api/ad/kill", "ad-backup": "/api/ad/backup", "ad-onboarding": "/api/ad/onboarding", "ad-work": "/api/ad/work", "ad-doc": "/api/ad/doc", "ad-picks": "/api/ad/picks", "ad-addon": "/api/ad/addon", "ad-upscale": "/api/ad/upscale", "ad-chat": "/api/ad/chat", "ad-chats": "/api/ad/chats", "ad-app": "/api/ad/app", "ad-notes": "/api/ad/notes"};
   function ctx(name, opts) {
     var o = opts && typeof opts === "object" ? opts : {};
     return {state: dot, esc: esc, page: name, view: VIEW, opts: o, compact: !!o.compact,
@@ -1855,7 +1856,7 @@
 
       var nFail = (b.failed_jobs || []).length, nBelow = (b.below_bar_jobs || []).length;
 
-      var filed = b.failed_from === "status files", apart = (b.failed_unreported || []).length;
+      var filed = b.failed_from === "status files", apart = (b.failed_unreported || []).length, nPaused = (b.paused_jobs || []).length, nWas = (b.paused_failed || []).length;
       n.red = filed ? nFail : Math.max(n.red, nFail); n.amber = Math.max(n.amber, nBelow);
       var worst = n.red || apart ? "red" : (n.amber || (sync.partial) || trState === "amber") ? "amber" : "green";
       var label = { red: "Needs attention", amber: "Running with warnings", green: "All systems normal" }[worst];
@@ -1866,7 +1867,7 @@
         '<div class="ds-kpis envkpis">' +
         tile(needs ? "amber" : "green", "Waiting on you", String(needs), needs ? "approvals and tasks" : "nothing waiting", "#approvals") +
 
-        (filed ? tile(nFail || apart ? "red" : "green", "Failed jobs", String(nFail), apart ? "and " + apart + " with no status file" : "from the jobs' own status files", "#jobs") : jobs.length ? tile(n.red ? "red" : "green", "Failed jobs", String(n.red), n.red ? "open Jobs for detail" : "none", "#jobs") : tile("grey", "Failed jobs", "n/a", "jobs are not visible from this site", "#jobs")) +
+        (filed ? tile(nFail || apart ? "red" : "green", "Failed jobs", String(nFail), (apart ? "and " + apart + " with no status file" : nPaused ? "" : "from the jobs' own status files") + (nPaused ? (apart ? ", " : "") + nPaused + " paused, not counted" + (nWas ? " (" + nWas + " had failed)" : "") : ""), "#jobs") : jobs.length ? tile(n.red ? "red" : "green", "Failed jobs", String(n.red), n.red ? "open Jobs for detail" : "none", "#jobs") : tile("grey", "Failed jobs", "n/a", "jobs are not visible from this site", "#jobs")) +
         (jobs.length ? tile(n.amber ? "amber" : "green", "Below the bar", String(n.amber), n.amber ? "ran, not clean" : "none", "#jobs") : tile("grey", "Below the bar", "n/a", "jobs are not visible from this site", "#jobs")) +
         tile("green", "Running or scheduled", String(n.green), (n.grey ? n.grey + " more held" : "none held"), "#jobs") +
         tile(sync.partial ? "amber" : "green", "Board sync", String(sync.cards || 0), "cards · " + localTime(sync.at), "#backlog") +
@@ -1933,10 +1934,16 @@
     });
     var sub = $("#subnav"); if (!sub) { return; }
     var tabs = g ? g.tabs.filter(function (t) { return vis.indexOf(t.id) >= 0; }) : [];
-    sub.innerHTML = tabs.length > 1 ? tabs.map(function (t) { return '<button role="tab" data-tab="' + esc(t.id) + '" class="' + (t.id === page ? "on" : "") + '" aria-selected="' + (t.id === page) + '">' + esc(t.label) + "</button>"; }).join("") +
+    sub.innerHTML = tabs.length > 1 ? tabs.map(function (t) { return '<button role="tab" data-tab="' + esc(t.id) + '" class="' + (t.id === page ? "on" : "") + '" aria-selected="' + (t.id === page) + '" tabindex="' + (t.id === page ? 0 : -1) + '">' + esc(t.label) + "</button>"; }).join("") +
       (g && g.note ? '<span class="subnote">' + esc(g.note) + "</span>" : "") : "";
     sub.classList.toggle("hidden", tabs.length <= 1);
     Array.prototype.forEach.call(sub.querySelectorAll("button"), function (b) { b.onclick = function () { go(b.getAttribute("data-tab")); }; });
+    sub.onkeydown = function (ev) {   // 1.75.0: tabs answer the arrow keys, Home and End, as a screen reader says they do
+      var all = Array.prototype.slice.call(sub.querySelectorAll("button")), i = all.indexOf(ev.target), to = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1}[ev.key];
+      if (i < 0 || to === undefined || ev.altKey || ev.ctrlKey || ev.metaKey) { return; }
+      ev.preventDefault(); var id = all[(to + all.length) % all.length].getAttribute("data-tab"); go(id);
+      setTimeout(function () { var b = $('button[data-tab="' + id + '"]', sub); if (b) { b.focus(); } }, 0);
+    };
     var on = $("button.on", sub); if (on && sub.scrollWidth > sub.clientWidth) { sub.scrollLeft = on.offsetLeft - 16; }   // 1.71.8: on a phone the row scrolls sideways; the open tab stays in view
   }
   var EXTRA = {farm: function (m) { m.insertAdjacentHTML("beforeend", card("lanes", 12, "Lane scores", '<span class="badge">provisional</span>')); lanesCard(); },

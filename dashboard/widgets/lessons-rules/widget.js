@@ -14,7 +14,7 @@
     { n: 3, label: "3 Rule or skill", hint: "Written into the rules or a skill" },
     { n: 4, label: "4 Human check", hint: "Needs a person to sign off" }
   ];
-  var UI = { filter: "fix", q: "", sig: "", open: "", canOpen: true, L: [], list: [] };
+  var UI = { filter: "fix", q: "", sig: "", open: "", canOpen: true, L: [], list: [], most: 20 };
 
   function day(s) { var d = new Date(String(s || "").slice(0, 10) + "T12:00:00"); return isNaN(d) ? null : d; }
   function weekStart(d) { var x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); x.setHours(12, 0, 0, 0); return x; }
@@ -137,7 +137,7 @@
     }).join("") + '</div><input class="lr-q" placeholder="Search lessons, rules, cards" value="' + esc(UI.q) + '"></div>' +
       '<div class="lr-legend"><span><span class="lr-kind a">AVOID</span> a mistake</span><span><span class="lr-kind k">KEEP</span> something that worked</span><span>' + pips(3) + " enforcement step</span><span>" +
       '<span class="lr-dots"><i></i><i class="new"></i></span> each time it happened (bright = last 14 days)</span></div>' +
-      (shown.length ? '<div class="lr-lgrid">' + shown.map(cardHtml).join("") + "</div>" : '<div class="w-muted lr-none">No lessons match.</div>') + "</div>";
+      (shown.length ? '<div class="lr-lgrid">' + shown.slice(0, UI.most).map(cardHtml).join("") + "</div>" + (shown.length > UI.most ? '<button type="button" class="w-btn lr-more">Show ' + Math.min(20, shown.length - UI.most) + " more of " + shown.length + "</button>" : "") : '<div class="w-muted lr-none">No lessons match.</div>') + "</div>";
   }
 
 
@@ -232,12 +232,14 @@
     el.onmouseleave = function () { tip.style.display = "none"; };
   }
   function wireGrid(el, L) {
+    var more = el.querySelector(".lr-more");   // 2.3.0: every lesson at once made this page 42 screens long
+    if (more && more.nodeType === 1) { more.onclick = function () { var at = UI.most; UI.most += 20; redrawGrid(el, L); var next = el.querySelectorAll(".lr-lgrid [data-lesson]")[at]; if (next) { next.focus({ preventScroll: true }); } }; }
     Array.prototype.forEach.call(el.querySelectorAll(".lr-chip"), function (b) {
-      b.onclick = function () { UI.filter = b.getAttribute("data-f"); redrawGrid(el, L); };
+      b.onclick = function () { UI.filter = b.getAttribute("data-f"); UI.most = 20; redrawGrid(el, L); var on = el.querySelector(".lr-chip.on"); if (on) { on.focus({ preventScroll: true }); } };
     });
     var q = el.querySelector(".lr-q");
     if (q && q.nodeType === 1) {
-      q.oninput = function () { UI.q = q.value.trim().toLowerCase(); var pos = q.selectionStart; redrawGrid(el, L); var nq = el.querySelector(".lr-q"); nq.focus(); nq.setSelectionRange(pos, pos); };
+      q.oninput = function () { UI.q = q.value.trim().toLowerCase(); UI.most = 20; var pos = q.selectionStart; redrawGrid(el, L); var nq = el.querySelector(".lr-q"); nq.focus(); nq.setSelectionRange(pos, pos); };
     }
   }
   function redrawGrid(el, L) {
@@ -250,7 +252,7 @@
       var d = data.lessons;
       if (!d) { el.innerHTML = '<div class="w-empty">Growing Pains feed not available yet (no lesson notes in the Brain and no lessons.json export).</div>'; UI.sig = ""; return; }
       var L = arr(d.lessons), V = arr(d.violations);
-      var sig = (d.week_of || "") + ":" + L.length + ":" + L.map(function (l) { return l.id + (l.last_used || "") + (l.became_rule ? 1 : 0) + occ(l).length; }).join("|").length;
+      var sig = JSON.stringify([d.week_of, L, d.violations]);   // 2.3.0: any change draws anew; it compared lengths only
       UI.canOpen = !(ctx && ctx.view === "external");   // lesson text stays out of the external demo view
       UI.L = L;
       if (el.nodeType === 1 && el.querySelector(".lr-gridbox") && sig === UI.sig) { return; }   // unchanged: keep filter, search, scroll and an open lesson
