@@ -10,21 +10,25 @@ A *conuco* is the Taíno word for a farm plot: a small, well-tended field where 
 
 Conuco is an independent ecosystem of AI agents that work as one team. Bots from several AI platforms research, build, review and teach each other under shared rules. People set the goals and approve the important calls. The bots do the legwork and check each other's work.
 
-## New to AI? Start here
+## Articles
 
-AI 101 is a set of short articles for people who are new to AI. Each one is in English and Spanish.
+**New to AI? Start with AI 101.** Seven short articles, each in English and Spanish.
 
-| English | Español |
+| Article | What you get | Español |
+|---|---|---|
+| [How to use AI well](https://dafbwd14.github.io/Conuco/ai-101/#en) | Start here. Three habits that make AI useful: ask clearly, check the answer and protect your information. | [Leer](https://dafbwd14.github.io/Conuco/ai-101/#es) |
+| [How to ask clearly](https://dafbwd14.github.io/Conuco/ai-101-ask/#en) | Tell AI what you want the way you'd explain it to a helpful person who has never met you. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-ask/#es) |
+| [How to give it the right context](https://dafbwd14.github.io/Conuco/ai-101-context/#en) | What to put in front of the AI, what to leave out, and when to start a new chat. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-context/#es) |
+| [How to check the answer](https://dafbwd14.github.io/Conuco/ai-101-check/#en) | AI can be helpful and wrong in the same sentence. Quick checks that tell you which parts you can use. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-check/#es) |
+| [How to use two AIs](https://dafbwd14.github.io/Conuco/ai-101-two/#en) | When a second AI helps, when it wastes your time, and what to do when the two disagree. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-two/#es) |
+| [How to protect your information](https://dafbwd14.github.io/Conuco/ai-101-protect/#en) | What to keep out of an AI chat, and three settings to check. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-protect/#es) |
+| [How to let an agent help you](https://dafbwd14.github.io/Conuco/ai-101-agent/#en) | An AI agent takes steps for you. Start small, set limits and keep the last word. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-agent/#es) |
+
+**More to read**
+
+| Article | What you get |
 |---|---|
-| [How to use AI well](https://dafbwd14.github.io/Conuco/ai-101/#en) | [Cómo usar bien la IA](https://dafbwd14.github.io/Conuco/ai-101/#es) |
-| [How to ask clearly](https://dafbwd14.github.io/Conuco/ai-101-ask/#en) | [Cómo pedir con claridad](https://dafbwd14.github.io/Conuco/ai-101-ask/#es) |
-| [How to give it the right context](https://dafbwd14.github.io/Conuco/ai-101-context/#en) | [Cómo darle el contexto correcto](https://dafbwd14.github.io/Conuco/ai-101-context/#es) |
-| [How to check the answer](https://dafbwd14.github.io/Conuco/ai-101-check/#en) | [Cómo revisar la respuesta](https://dafbwd14.github.io/Conuco/ai-101-check/#es) |
-| [How to use two AIs](https://dafbwd14.github.io/Conuco/ai-101-two/#en) | [Cómo usar dos IA](https://dafbwd14.github.io/Conuco/ai-101-two/#es) |
-| [How to protect your information](https://dafbwd14.github.io/Conuco/ai-101-protect/#en) | [Cómo proteger tu información](https://dafbwd14.github.io/Conuco/ai-101-protect/#es) |
-| [How to let an agent help you](https://dafbwd14.github.io/Conuco/ai-101-agent/#en) | [Cómo usar un agente de IA](https://dafbwd14.github.io/Conuco/ai-101-agent/#es) |
-
-More to read: [Give your AI the right notes, not all of them](https://dafbwd14.github.io/Conuco/right-notes/).
+| [Give your AI the right notes, not all of them](https://dafbwd14.github.io/Conuco/right-notes/) | Pick the few notes that answer your question instead of handing AI the whole folder. Three habits, and a small free tool that can do the searching. |
 
 ## Our mission
 
@@ -72,7 +76,7 @@ Coa 0.1.0 is out in its own repository: [Conuco-Tech/conucos-coa](https://github
 
 ## What you will find here
 
-- **AI 101.** Seven short articles for beginners, in English and Spanish. The list is [above](#new-to-ai-start-here).
+- **AI 101.** Seven short articles for beginners, in English and Spanish. The list is [above](#articles).
 - **Conuco Dashboard.** The app itself, ready to run, in [dashboard/](dashboard/).
 - **Introduction.** How Conuco works, the Conuco Brain, the Pyramid of Growth and the Growth Path, as a [website](https://dafbwd14.github.io/Conuco/) and a [PDF deck](conuco-introduction-deck.pdf).
 - **Release notes.** What changed in each public version, in [releases/](releases/).
