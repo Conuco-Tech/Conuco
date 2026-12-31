@@ -6,6 +6,7 @@ the files in dashboard/. Third-party parts of the dashboard keep their own
 licenses, listed in dashboard/NOTICE.
 
 It does not apply to the other files in this repository: the Conuco and Coa
-names and logos, the pictures (*.webp and brand/), the introduction
-(index.html), the PDF deck, the brand guide, README.md and releases/.
+names and logos, the pictures (pictures/ and brand/), the introduction
+(index.html), the articles (ai-101*/ and right-notes/), the PDF deck, the
+brand guide, README.md and releases/.
 No license is granted for those files.

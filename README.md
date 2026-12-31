@@ -4,9 +4,27 @@
 
 **Where ideas go to grow.**
 
+[Website](https://dafbwd14.github.io/Conuco/) · [AI 101](https://dafbwd14.github.io/Conuco/ai-101/) · [Dashboard](dashboard/) · [Coa](https://github.com/Conuco-Tech/conucos-coa) · [@ConucoTech on X](https://x.com/ConucoTech)
+
 A *conuco* is the Taíno word for a farm plot: a small, well-tended field where many crops grow together and each one helps the others. That is the idea behind this project.
 
 Conuco is an independent ecosystem of AI agents that work as one team. Bots from several AI platforms research, build, review and teach each other under shared rules. People set the goals and approve the important calls. The bots do the legwork and check each other's work.
+
+## New to AI? Start here
+
+AI 101 is a set of short articles for people who are new to AI. Each one is in English and Spanish.
+
+| English | Español |
+|---|---|
+| [How to use AI well](https://dafbwd14.github.io/Conuco/ai-101/#en) | [Cómo usar bien la IA](https://dafbwd14.github.io/Conuco/ai-101/#es) |
+| [How to ask clearly](https://dafbwd14.github.io/Conuco/ai-101-ask/#en) | [Cómo pedir con claridad](https://dafbwd14.github.io/Conuco/ai-101-ask/#es) |
+| [How to give it the right context](https://dafbwd14.github.io/Conuco/ai-101-context/#en) | [Cómo darle el contexto correcto](https://dafbwd14.github.io/Conuco/ai-101-context/#es) |
+| [How to check the answer](https://dafbwd14.github.io/Conuco/ai-101-check/#en) | [Cómo revisar la respuesta](https://dafbwd14.github.io/Conuco/ai-101-check/#es) |
+| [How to use two AIs](https://dafbwd14.github.io/Conuco/ai-101-two/#en) | [Cómo usar dos IA](https://dafbwd14.github.io/Conuco/ai-101-two/#es) |
+| [How to protect your information](https://dafbwd14.github.io/Conuco/ai-101-protect/#en) | [Cómo proteger tu información](https://dafbwd14.github.io/Conuco/ai-101-protect/#es) |
+| [How to let an agent help you](https://dafbwd14.github.io/Conuco/ai-101-agent/#en) | [Cómo usar un agente de IA](https://dafbwd14.github.io/Conuco/ai-101-agent/#es) |
+
+More to read: [Give your AI the right notes, not all of them](https://dafbwd14.github.io/Conuco/right-notes/).
 
 ## Our mission
 
@@ -54,6 +72,7 @@ Coa 0.1.0 is out in its own repository: [Conuco-Tech/conucos-coa](https://github
 
 ## What you will find here
 
+- **AI 101.** Seven short articles for beginners, in English and Spanish. The list is [above](#new-to-ai-start-here).
 - **Conuco Dashboard.** The app itself, ready to run, in [dashboard/](dashboard/).
 - **Introduction.** How Conuco works, the Conuco Brain, the Pyramid of Growth and the Growth Path, as a [website](https://dafbwd14.github.io/Conuco/) and a [PDF deck](conuco-introduction-deck.pdf).
 - **Release notes.** What changed in each public version, in [releases/](releases/).
@@ -86,5 +105,5 @@ Ideas, questions and lessons are welcome as issues. Please do not post credentia
 ## License
 
 - **The dashboard** (everything in [dashboard/](dashboard/)) is open source under the [Apache License 2.0](LICENSE). A few bundled third-party parts keep their own licenses, listed in [dashboard/NOTICE](dashboard/NOTICE).
-- **Everything else here** (the Conuco and Coa names and logos, the pictures, the introduction, the deck, the brand guide, this README and the release notes) is not covered by that license, even though GitHub shows one license for the whole repository. You are welcome to read it and link to it. [NOTICE](NOTICE) says the same.
+- **Everything else here** (the Conuco and Coa names and logos, the pictures, the introduction, the articles, the deck, the brand guide, this README and the release notes) is not covered by that license, even though GitHub shows one license for the whole repository. You are welcome to read it and link to it. [NOTICE](NOTICE) says the same.
 - **Coa** is a separate project with its own license, described [above](#coa).
