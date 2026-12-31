@@ -29,6 +29,10 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 | Article | What you get |
 |---|---|
 | [Give your AI the right notes, not all of them](https://dafbwd14.github.io/Conuco/right-notes/) | Pick the few notes that answer your question instead of handing AI the whole folder. Three habits, and a small free tool that can do the searching. |
+| [An AI's memory is only as good as its notes](https://dafbwd14.github.io/Conuco/trust-notes/) | Five habits that keep an AI's memory accurate, and a note form you can copy. |
+| [RAG, CAG and KAG in plain words](https://dafbwd14.github.io/Conuco/rag-cag-kag/) | Three ways to give an AI information it didn't learn in training: find it, load it, or follow the links. |
+| [New AI model out? Test it with your own 10 questions](https://dafbwd14.github.io/Conuco/ten-questions/) | Find out what a new model does for your work, with questions you already know the answers to. |
+| [Your AI said PASS. What did it actually check?](https://dafbwd14.github.io/Conuco/your-ai-said-pass/) | Four rules and a prompt that show what an AI fact-check really looked at. |
 
 ## Our mission
 
