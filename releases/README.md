@@ -8,3 +8,5 @@
 | 1.84.0 (newest) | [What changed](1.84.0.md) |
 | 1.72.1 | [What changed](1.72.1.md) |
 | 1.46.3 | [What changed](1.46.3.md) |
+
+To run the newest version, start with the [dashboard README](../dashboard/README.md).
