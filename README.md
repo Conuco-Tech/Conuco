@@ -13,7 +13,7 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 <table>
 <tr>
 <td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/learn/"><img src="pictures/conuco-tile-ai101.webp" alt="AI 101: an open book of light with a speech bubble rising from it" width="300"></a><br><b><a href="https://conuco-tech.github.io/Conuco/learn/">AI 101</a></b><br>New to AI? Start here.</td>
-<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="All other articles: a bright note with lines of light reaching smaller notes" width="260"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="All other articles: a bright note with lines of light reaching smaller notes" width="300"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
 </tr>
 </table>
 
@@ -63,7 +63,7 @@ We are doing that in three ways:
 
 <p align="center"><img src="pictures/readme-system.webp" width="100%" alt="From left to right: the owner, the orchestrator, the work board and the Farm's bots"></p>
 
-Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone, or that goes outside the farm, needs the owner's approval first.
+Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone, or that goes outside the Farm, needs the owner's approval first.
 
 | Part | What it does |
 |---|---|
