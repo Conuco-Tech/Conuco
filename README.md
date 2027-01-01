@@ -12,8 +12,8 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 
 <table>
 <tr>
-<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/learn/"><img src="pictures/conuco-tile-ai101.webp" alt="An open book of light with a speech bubble rising from it" height="220"></a><br><b><a href="https://conuco-tech.github.io/Conuco/learn/">AI 101</a></b><br>New to AI? Start here.</td>
-<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="A bright note with lines of light reaching smaller notes" height="220"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/learn/"><img src="pictures/conuco-tile-ai101.webp" alt="An open book of light with a speech bubble rising from it" width="300"></a><br><b><a href="https://conuco-tech.github.io/Conuco/learn/">AI 101</a></b><br>New to AI? Start here.</td>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="A bright note with lines of light reaching smaller notes" width="260"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
 </tr>
 </table>
 
