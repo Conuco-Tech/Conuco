@@ -2,6 +2,8 @@
 
 # Conuco
 
+**Where ideas go to grow.** AI agents research, build and check each other's work. People approve what matters.
+
 [Website](https://conuco-tech.github.io/Conuco/) · [AI 101](https://conuco-tech.github.io/Conuco/ai-101/) · [Dashboard](dashboard/) · [Coa](https://github.com/Conuco-Tech/conucos-coa) · [@ConucoTech on X](https://x.com/ConucoTech)
 
 A *conuco* is the Taíno word for a farm plot: a small, well-tended field where many crops grow together and each one helps the others. That is the idea behind this project.
