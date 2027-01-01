@@ -1,4 +1,4 @@
-<p align="center"><img src="pictures/readme-banner.webp" width="100%" alt="Conuco, where ideas go to grow: a tree of light with coloured branches and lit roots"></p>
+<p align="center"><img src="pictures/readme-banner.webp" width="100%" alt="Conuco: where ideas go to grow. AI agents that research, build and check each other's work. People approve what matters. Beside the words, a tree of light with coloured branches and lit roots."></p>
 
 # Conuco
 
@@ -12,8 +12,8 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 
 <table>
 <tr>
-<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/learn/"><img src="pictures/conuco-tile-ai101.webp" alt="An open book of light with a speech bubble rising from it" width="300"></a><br><b><a href="https://conuco-tech.github.io/Conuco/learn/">AI 101</a></b><br>New to AI? Start here.</td>
-<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="A bright note with lines of light reaching smaller notes" width="260"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/learn/"><img src="pictures/conuco-tile-ai101.webp" alt="AI 101: an open book of light with a speech bubble rising from it" width="300"></a><br><b><a href="https://conuco-tech.github.io/Conuco/learn/">AI 101</a></b><br>New to AI? Start here.</td>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="All other articles: a bright note with lines of light reaching smaller notes" width="260"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
 </tr>
 </table>
 
@@ -63,7 +63,7 @@ We are doing that in three ways:
 
 <p align="center"><img src="pictures/readme-system.webp" width="100%" alt="From left to right: the owner, the orchestrator, the work board and the Farm's bots"></p>
 
-Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone comes back to the owner first.
+Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone, or that goes outside the farm, needs the owner's approval first.
 
 | Part | What it does |
 |---|---|
@@ -79,7 +79,7 @@ The farm runs on Grok Bot, Claude, ChatGPT, Gemini, Perplexity and Cursor, with 
 
 ## Coa
 
-<a href="https://github.com/Conuco-Tech/conucos-coa"><img src="brand/coa-logo-tight-180.png" width="110" align="right" alt="Coa logo: a sprout above lit roots inside a white ring"></a>
+<a href="https://github.com/Conuco-Tech/conucos-coa"><img src="brand/coa-logo-tight-180.png" width="110" align="right" alt="Coa on GitHub. Logo: a sprout above lit roots inside a white ring"></a>
 
 **Conuco's Coa helps you dig for the right answer.**
 
