@@ -65,7 +65,7 @@ We are doing that in three ways:
 
 <p align="center"><img src="pictures/readme-system.webp" width="100%" alt="From left to right: the owner, the orchestrator, the work board and the Farm's bots"></p>
 
-Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone, or that goes outside the Farm, needs the owner's approval first.
+Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone, goes outside the Farm, costs money or involves credentials needs the owner's approval first.
 
 | Part | What it does |
 |---|---|
