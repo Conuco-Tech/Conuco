@@ -2,4 +2,4 @@
 
 Find out what a new model does for your work, with questions you already know the answers to.
 
-**Read it:** [English](https://dafbwd14.github.io/Conuco/ten-questions/)
+**Read it:** [English](https://conuco-tech.github.io/Conuco/ten-questions/)

@@ -4,7 +4,7 @@
 
 **Where ideas go to grow.**
 
-[Website](https://dafbwd14.github.io/Conuco/) · [AI 101](https://dafbwd14.github.io/Conuco/ai-101/) · [Dashboard](dashboard/) · [Coa](https://github.com/Conuco-Tech/conucos-coa) · [@ConucoTech on X](https://x.com/ConucoTech)
+[Website](https://conuco-tech.github.io/Conuco/) · [AI 101](https://conuco-tech.github.io/Conuco/ai-101/) · [Dashboard](dashboard/) · [Coa](https://github.com/Conuco-Tech/conucos-coa) · [@ConucoTech on X](https://x.com/ConucoTech)
 
 A *conuco* is the Taíno word for a farm plot: a small, well-tended field where many crops grow together and each one helps the others. That is the idea behind this project.
 
@@ -16,23 +16,23 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 
 | Article | What you get | Español |
 |---|---|---|
-| [How to use AI well](https://dafbwd14.github.io/Conuco/ai-101/#en) | Start here. Three habits that make AI useful: ask clearly, check the answer and protect your information. | [Leer](https://dafbwd14.github.io/Conuco/ai-101/#es) |
-| [How to ask clearly](https://dafbwd14.github.io/Conuco/ai-101-ask/#en) | Tell AI what you want the way you'd explain it to a helpful person who has never met you. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-ask/#es) |
-| [How to give it the right context](https://dafbwd14.github.io/Conuco/ai-101-context/#en) | What to put in front of the AI, what to leave out, and when to start a new chat. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-context/#es) |
-| [How to check the answer](https://dafbwd14.github.io/Conuco/ai-101-check/#en) | AI can be helpful and wrong in the same sentence. Quick checks that tell you which parts you can use. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-check/#es) |
-| [How to use two AIs](https://dafbwd14.github.io/Conuco/ai-101-two/#en) | When a second AI helps, when it wastes your time, and what to do when the two disagree. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-two/#es) |
-| [How to protect your information](https://dafbwd14.github.io/Conuco/ai-101-protect/#en) | What to keep out of an AI chat, and three settings to check. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-protect/#es) |
-| [How to let an agent help you](https://dafbwd14.github.io/Conuco/ai-101-agent/#en) | An AI agent takes steps for you. Start small, set limits and keep the last word. | [Leer](https://dafbwd14.github.io/Conuco/ai-101-agent/#es) |
+| [How to use AI well](https://conuco-tech.github.io/Conuco/ai-101/#en) | Start here. Three habits that make AI useful: ask clearly, check the answer and protect your information. | [Leer](https://conuco-tech.github.io/Conuco/ai-101/#es) |
+| [How to ask clearly](https://conuco-tech.github.io/Conuco/ai-101-ask/#en) | Tell AI what you want the way you'd explain it to a helpful person who has never met you. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-ask/#es) |
+| [How to give it the right context](https://conuco-tech.github.io/Conuco/ai-101-context/#en) | What to put in front of the AI, what to leave out, and when to start a new chat. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-context/#es) |
+| [How to check the answer](https://conuco-tech.github.io/Conuco/ai-101-check/#en) | AI can be helpful and wrong in the same sentence. Quick checks that tell you which parts you can use. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-check/#es) |
+| [How to use two AIs](https://conuco-tech.github.io/Conuco/ai-101-two/#en) | When a second AI helps, when it wastes your time, and what to do when the two disagree. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-two/#es) |
+| [How to protect your information](https://conuco-tech.github.io/Conuco/ai-101-protect/#en) | What to keep out of an AI chat, and three settings to check. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-protect/#es) |
+| [How to let an agent help you](https://conuco-tech.github.io/Conuco/ai-101-agent/#en) | An AI agent takes steps for you. Start small, set limits and keep the last word. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-agent/#es) |
 
 **More to read**
 
 | Article | What you get |
 |---|---|
-| [Give your AI the right notes, not all of them](https://dafbwd14.github.io/Conuco/right-notes/) | Pick the few notes that answer your question instead of handing AI the whole folder. Three habits, and a small free tool that can do the searching. |
-| [An AI's memory is only as good as its notes](https://dafbwd14.github.io/Conuco/trust-notes/) | Five habits that keep an AI's memory accurate, and a note form you can copy. |
-| [RAG, CAG and KAG in plain words](https://dafbwd14.github.io/Conuco/rag-cag-kag/) | Three ways to give an AI information it didn't learn in training: find it, load it, or follow the links. |
-| [New AI model out? Test it with your own 10 questions](https://dafbwd14.github.io/Conuco/ten-questions/) | Find out what a new model does for your work, with questions you already know the answers to. |
-| [Your AI said PASS. What did it actually check?](https://dafbwd14.github.io/Conuco/your-ai-said-pass/) | Four rules and a prompt that show what an AI fact-check really looked at. |
+| [Give your AI the right notes, not all of them](https://conuco-tech.github.io/Conuco/right-notes/) | Pick the few notes that answer your question instead of handing AI the whole folder. Three habits, and a small free tool that can do the searching. |
+| [An AI's memory is only as good as its notes](https://conuco-tech.github.io/Conuco/trust-notes/) | Five habits that keep an AI's memory accurate, and a note form you can copy. |
+| [RAG, CAG and KAG in plain words](https://conuco-tech.github.io/Conuco/rag-cag-kag/) | Three ways to give an AI information it didn't learn in training: find it, load it, or follow the links. |
+| [New AI model out? Test it with your own 10 questions](https://conuco-tech.github.io/Conuco/ten-questions/) | Find out what a new model does for your work, with questions you already know the answers to. |
+| [Your AI said PASS. What did it actually check?](https://conuco-tech.github.io/Conuco/your-ai-said-pass/) | Four rules and a prompt that show what an AI fact-check really looked at. |
 
 ## Our mission
 
@@ -82,9 +82,9 @@ Coa 0.1.0 is out in its own repository: [Conuco-Tech/conucos-coa](https://github
 
 - **AI 101.** Seven short articles for beginners, in English and Spanish. The list is [above](#articles).
 - **Conuco Dashboard.** The app itself, ready to run, in [dashboard/](dashboard/).
-- **Introduction.** How Conuco works, the Conuco Brain, the Pyramid of Growth and the Growth Path, as a [website](https://dafbwd14.github.io/Conuco/) and a [PDF deck](conuco-introduction-deck.pdf).
+- **Introduction.** How Conuco works, the Conuco Brain, the Pyramid of Growth and the Growth Path, as a [website](https://conuco-tech.github.io/Conuco/) and a [PDF deck](conuco-introduction-deck.pdf).
 - **Release notes.** What changed in each public version, in [releases/](releases/).
-- **Brand guide.** The logo, colours, type and picture rules, as a [web page](https://dafbwd14.github.io/Conuco/brand/).
+- **Brand guide.** The logo, colours, type and picture rules, as a [web page](https://conuco-tech.github.io/Conuco/brand/).
 
 Still to come, as each one passes review: published bots, patterns you can adapt, lessons learned and handoff guides.
 
