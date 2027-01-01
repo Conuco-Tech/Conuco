@@ -1,8 +1,6 @@
-<p align="center"><img src="brand/gemini-4-180.png" width="120" alt="Conuco logo: a tree of light inside a white ring"></p>
+<p align="center"><img src="pictures/readme-banner.webp" width="100%" alt="Conuco, where ideas go to grow: a tree of light with coloured branches and lit roots"></p>
 
 # Conuco
-
-**Where ideas go to grow.**
 
 [Website](https://conuco-tech.github.io/Conuco/) · [AI 101](https://conuco-tech.github.io/Conuco/ai-101/) · [Dashboard](dashboard/) · [Coa](https://github.com/Conuco-Tech/conucos-coa) · [@ConucoTech on X](https://x.com/ConucoTech)
 
@@ -12,7 +10,14 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 
 ## Articles
 
-**New to AI? Start with AI 101.** Seven short articles, each in English and Spanish.
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/learn/"><img src="pictures/conuco-tile-ai101.webp" alt="An open book of light with a speech bubble rising from it" height="220"></a><br><b><a href="https://conuco-tech.github.io/Conuco/learn/">AI 101</a></b><br>New to AI? Start here.</td>
+<td width="50%" align="center"><a href="https://conuco-tech.github.io/Conuco/articles/"><img src="pictures/conuco-tile-articles.webp" alt="A bright note with lines of light reaching smaller notes" height="220"></a><br><b><a href="https://conuco-tech.github.io/Conuco/articles/">All other articles</a></b><br>How we work with AI, and what we learn.</td>
+</tr>
+</table>
+
+**AI 101** is seven short articles, each in English and Spanish.
 
 | Article | What you get | Español |
 |---|---|---|
@@ -56,6 +61,10 @@ We are doing that in three ways:
 
 ## How the farm works
 
+<p align="center"><img src="pictures/readme-system.webp" width="100%" alt="From left to right: the owner, the orchestrator, the work board and the Farm's bots"></p>
+
+Left to right: the **owner** gives one goal. The **orchestrator**, an AI model the owner chooses, turns it into cards on the **work board**. The **Farm's** bots pick up the cards and do the work. Anything that can't be undone comes back to the owner first.
+
 | Part | What it does |
 |---|---|
 | **Pods** | Teams organized by core function (research, knowledge, governance, publishing), each with a lead bot |
@@ -69,6 +78,8 @@ We are doing that in three ways:
 The farm runs on Grok Bot, Claude, ChatGPT, Gemini, Perplexity and Cursor, with a shared work board and a written charter.
 
 ## Coa
+
+<a href="https://github.com/Conuco-Tech/conucos-coa"><img src="brand/coa-logo-tight-180.png" width="110" align="right" alt="Coa logo: a sprout above lit roots inside a white ring"></a>
 
 **Conuco's Coa helps you dig for the right answer.**
 
@@ -91,6 +102,10 @@ Still to come, as each one passes review: published bots, patterns you can adapt
 Everything here has been sanitized and approved before release.
 
 ## Conuco Dashboard
+
+<p align="center"><a href="dashboard/"><img src="pictures/dashboard-home.webp" width="100%" alt="The dashboard's Home page: a chat box on top, then tiles for approvals waiting, failed runs, agents, models and lessons to review"></a></p>
+
+*Home in version 1.84.0, a new install with the sample agent turned on.*
 
 The [dashboard](dashboard/) is the one place where you see the work and approve what matters. It runs on your own Linux or macOS machine with Python 3.9 or newer, and you need nothing else to install. Version 1.84.0, Apache License 2.0. Release notes: [releases/1.84.0.md](releases/1.84.0.md).
 
