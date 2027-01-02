@@ -26,9 +26,9 @@ Conuco is an independent ecosystem of AI agents that work as one team. Bots from
 | [How to use AI well](https://conuco-tech.github.io/Conuco/ai-101/#en) | Start here. Three habits that make AI useful: ask clearly, check the answer and protect your information. | [Leer](https://conuco-tech.github.io/Conuco/ai-101/#es) |
 | [How to ask clearly](https://conuco-tech.github.io/Conuco/ai-101-ask/#en) | Tell AI what you want the way you'd explain it to a helpful person who has never met you. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-ask/#es) |
 | [How to give it the right context](https://conuco-tech.github.io/Conuco/ai-101-context/#en) | What to put in front of the AI, what to leave out, and when to start a new chat. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-context/#es) |
-| [How to check the answer](https://conuco-tech.github.io/Conuco/ai-101-check/#en) | AI can be helpful and wrong in the same sentence. Quick checks that tell you which parts you can use. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-check/#es) |
+| [How to check the answer](https://conuco-tech.github.io/Conuco/ai-101-check/#en) | AI can give you a right answer and a made-up source in the same message. Quick checks that help you see which parts you can use. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-check/#es) |
 | [How to use two AIs](https://conuco-tech.github.io/Conuco/ai-101-two/#en) | When a second AI helps, when it wastes your time, and what to do when the two disagree. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-two/#es) |
-| [How to protect your information](https://conuco-tech.github.io/Conuco/ai-101-protect/#en) | What to keep out of an AI chat, and three settings to check. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-protect/#es) |
+| [How to protect your information](https://conuco-tech.github.io/Conuco/ai-101-protect/#en) | What to keep out of an AI chat, and three things to check. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-protect/#es) |
 | [How to let an agent help you](https://conuco-tech.github.io/Conuco/ai-101-agent/#en) | An AI agent takes steps for you. Start small, set limits and keep the last word. | [Leer](https://conuco-tech.github.io/Conuco/ai-101-agent/#es) |
 
 **More to read**
