@@ -79,6 +79,12 @@ Left to right: the **owner** gives one goal. The **orchestrator**, an AI model t
 
 The farm runs on Grok Bot, Claude, ChatGPT, Gemini, Perplexity and Cursor, with a shared work board and a written charter.
 
+### How Conuco governs its AI
+
+<p align="center"><a href="https://conuco-tech.github.io/Conuco/governance/"><img src="pictures/conuco-governance.webp" width="100%" alt="Map of how Conuco governs its AI, drawn as a tree of light: laws above it, guides and roles beside the trunk, and nine controls under the roots."></a></p>
+
+The laws we watch, the guides we learn from, who does what, and the nine controls that hold it all up. [Open the map](https://conuco-tech.github.io/Conuco/governance/) to read it on a phone.
+
 ## Coa
 
 <a href="https://github.com/Conuco-Tech/conucos-coa"><img src="brand/coa-logo-tight-180.png" width="110" align="right" alt="Coa on GitHub. Logo: a sprout above lit roots inside a white ring"></a>
